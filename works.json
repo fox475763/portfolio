@@ -43,7 +43,7 @@
     ],
     "kind": "web",
     "label": "Brand identity · Website",
-    "year": "2026",
+    "year": "2026.11",
     "tools": "",
     "text": "GAMTTIZ(감띠즈)는 감자튀김의 서로 다른 모양과 개성을 캐릭터로 발전시키고, 이를 브랜드 아이덴티티와 굿즈, 웹사이트로 확장한 프로젝트입니다. 감자튀김을 좋아하는 사람들의 취향을 연결하는 브랜드 경험을 디자인했습니다.",
     "sections": [
@@ -108,7 +108,7 @@
     ],
     "kind": "web",
     "label": "Information design · Website",
-    "year": "2026",
+    "year": "2026.12",
     "tools": "",
     "text": "Annual Events in Lake Ilsan은 일산호수공원의 연간 행사와 일상적 이용을 시간과 공간의 관계로 탐색하는 정보디자인 웹사이트입니다. 동일한 공간의 쓰임이 시기와 활동에 따라 어떻게 달라지는지 지도와 인터랙션을 통해 전달합니다.",
     "sections": [
@@ -172,7 +172,7 @@
     ],
     "kind": "game",
     "label": "Game design · Interactive media",
-    "year": "2026",
+    "year": "2026.06",
     "tools": "Unity, illustrator",
     "text": "이용자가 자신의 현재 상태와 필요한 도움에 맞는 디지털 요원을 선택하고, 가상의 회사 내부를 탐색하며 다양한 미션을 수행하는 인터랙티브 게임입니다.\n\n모든 미션을 완료하면 선택한 요원이 이용자의 휴대폰으로 파견되어 응원, 위로, 휴식, 집중, 사랑 등 각 요원의 특성에 맞는 도움을 제공합니다.\n\n게임 속 경험이 현실의 일상으로 이어지며, 이용자에게 작지만 따뜻한 정서적 지원을 전달하고자 하는 작품입니다.",
     "sections": [
@@ -231,7 +231,7 @@
     ],
     "kind": "experiment",
     "label": "Physical computing · Prototype",
-    "year": "2026",
+    "year": "2026.06",
     "tools": "Arduino, illustrator",
     "text": "아두이노와 압력 센서 입력, 음원 재생, RFID를 결합하는 인터랙티브 드럼 실험입니다.\n\n드럼의 상단부분에 동물 그림이 있는 판을 올리고 모드에 맞춰 누르면, 해당 그림 속 동물의 소리와 동요가 나오게 됩니다.\n\n본체 옆 면에는 아이들 소근육 발달과 호기심 자극하는 간단한 트리거가 있고 내부에 판 정리함이 있습니다.",
     "sections": [],
@@ -708,7 +708,7 @@
     ],
     "kind": "film",
     "label": "Film & Video",
-    "year": "",
+    "year": "2025.10",
     "text": "2025년 1년을 기록한 영상입니다.",
     "url": "https://www.youtube.com/watch?v=oUIKYx5alcw",
     "video": "https://www.youtube.com/watch?v=oUIKYx5alcw",
@@ -720,7 +720,8 @@
     "youtube": true,
     "embeddable": true,
     "published": "",
-    "coverSource": "YouTube thumbnail"
+    "coverSource": "YouTube thumbnail",
+    "descriptionImageCaptions": []
   },
   {
     "id": "87caff10-7c99-497b-8825-adcc86ad1f94",
@@ -730,7 +731,7 @@
     ],
     "kind": "film",
     "label": "Film & Video",
-    "year": "",
+    "year": "2026.10",
     "text": "행복한 하루 보내세요!",
     "url": "https://www.youtube.com/watch?v=UzTX1MmKsCI",
     "video": "https://www.youtube.com/watch?v=UzTX1MmKsCI",
@@ -742,6 +743,7 @@
     "youtube": true,
     "embeddable": true,
     "published": "",
-    "coverSource": "YouTube thumbnail"
+    "coverSource": "YouTube thumbnail",
+    "descriptionImageCaptions": []
   }
 ]
