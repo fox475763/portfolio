@@ -68,36 +68,6 @@
     "coverSource": "V113 · 실제 첫 화면"
   },
   {
-    "id": "notch",
-    "title": "My Notch",
-    "categories": [
-      "interactive"
-    ],
-    "kind": "software",
-    "label": "Desktop application · UI/UX",
-    "year": "2026",
-    "tools": "",
-    "text": "Windows 환경에서 알림과 미디어 등 다양한 정보를 하나의 작은 인터페이스에 모아 보여주는 데스크톱 애플리케이션 프로젝트입니다.",
-    "sections": [
-      {
-        "title": "Interface & motion",
-        "text": "인터페이스와 모션 디자인을 기록합니다.",
-        "images": []
-      },
-      {
-        "title": "Development",
-        "text": "기능 구현과 개선 과정을 기록합니다.",
-        "images": []
-      }
-    ],
-    "url": "",
-    "cover": "",
-    "video": "",
-    "preview": "",
-    "collection": "archive",
-    "mock": "notch"
-  },
-  {
     "id": "agent",
     "title": "Pocket Agent",
     "categories": [
