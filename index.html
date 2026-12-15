@@ -460,8 +460,192 @@ html:not(.native-mobile) .dock-zone{bottom:max(68px,8%)}
 .native-mobile .album-footer .album-contact{margin:0}
 .native-mobile .album-footer .album-contact a{padding:5px 0;touch-action:manipulation}
 @media(max-width:380px){.album-footer .album-contact{gap:0!important}}
-</style><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+KR:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'" rel="stylesheet"/>
-<meta content="0.22.10" name="archive-version"/></head><body><header class="shell-header"><a class="identity" href="#home">Chae min seok<span> / Personal archive</span></a><div class="header-right"><a class="text-button" href="#index">Index</a><a class="text-button" href="#about">About</a></div></header>
+
+/* V0.23.0 — editorial typography system, visitor pages only.
+   Four-pixel rhythm, bilingual variable type, responsive optical hierarchy. */
+:root{
+  --font-ui:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --type-display:clamp(48px,7.8vw,112px);
+  --type-page:clamp(36px,4.2vw,64px);
+  --type-title:clamp(28px,3.1vw,46px);
+  --type-section:clamp(22px,2vw,28px);
+  --type-body:16px;
+  --type-small:13px;
+  --type-label:11px;
+  --leading-title:1.15;
+  --leading-body:1.75;
+  --tracking-display:-.055em;
+  --tracking-title:-.035em;
+  --tracking-body:-.012em;
+  --tracking-label:.075em;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;
+  --space-5:24px;--space-6:32px;--space-7:48px;--space-8:64px;--space-9:96px;
+  --measure:44rem;
+  --sub:#656762;
+}
+body{font-family:var(--font-ui);font-size:var(--type-body);font-weight:400;line-height:var(--leading-body);letter-spacing:var(--tracking-body);font-kerning:normal;font-optical-sizing:auto}
+button,input,textarea,select{font-family:inherit}
+h1,h2,h3,h4{font-family:var(--font-ui);font-weight:550;line-height:var(--leading-title);letter-spacing:var(--tracking-title)}
+p{word-break:keep-all;overflow-wrap:break-word}
+:where(.intro-en,.intro-ko,.work-description,.project-summary,.section-description,.about-copy,.about-row p,.index-description){text-wrap:pretty}
+:where(.intro-kicker,.section-kicker,.about-eyebrow){font-size:var(--type-label);font-weight:500;line-height:1.4;letter-spacing:var(--tracking-label)}
+:where(.dock-info>span,.index-caption>span:last-child,.work-indicators,.album-band,.year,.work-count,.index-meta){font-variant-numeric:tabular-nums}
+.shell-header .identity{font-size:13px;font-weight:650;letter-spacing:.015em;line-height:1.35}
+.shell-header .identity span{font-size:12px;font-weight:400;letter-spacing:0}
+.shell-header .header-right{gap:var(--space-5)}
+.shell-header .header-right .text-button{font-size:13px;font-weight:500;letter-spacing:0;line-height:1.4}
+.intro-inner{width:min(1160px,100%)}
+.intro .intro-kicker{font-size:var(--type-label);font-weight:500;letter-spacing:.09em;line-height:1.4}
+.intro #intro-title{font-size:var(--type-display);font-weight:550;line-height:1.06;letter-spacing:var(--tracking-display);margin:var(--space-6) auto var(--space-5)}
+.intro .intro-en{font-size:17px;line-height:1.55;letter-spacing:-.015em;font-weight:400}
+.intro .intro-ko{font-size:15px;line-height:1.7;letter-spacing:-.018em;margin:var(--space-2) auto 0}
+.intro .intro-link{font-size:var(--type-small);font-weight:500;letter-spacing:0;line-height:1.4;margin-top:var(--space-7);gap:var(--space-3);padding-bottom:var(--space-2)}
+.dock-heading .section-kicker{font-size:var(--type-label);font-weight:500;letter-spacing:var(--tracking-label);line-height:1.4;margin:0 0 var(--space-3)}
+.dock-heading h2{font-size:clamp(30px,3.2vw,44px);font-weight:550;line-height:1.12;letter-spacing:var(--tracking-title)}
+.dock-info>span{font-size:var(--type-label);line-height:1.4;letter-spacing:.045em}
+.dock-info h3{font-size:clamp(22px,2.2vw,30px);font-weight:550;line-height:1.2;letter-spacing:var(--tracking-title);margin:var(--space-1) 0}
+.dock-info p{font-size:var(--type-small);line-height:1.5;letter-spacing:var(--tracking-body);margin:0 0 var(--space-1)}
+.dock-info #album-count{font-size:var(--type-label);line-height:1.4;letter-spacing:0}
+.album-card .album-band{font-size:10px;line-height:1.3;letter-spacing:0;gap:4px;font-weight:400}
+.album-card .album-band span:last-child{font-size:11px;font-weight:500;letter-spacing:-.015em}
+.album-footer{gap:var(--space-1);bottom:var(--space-3)}
+.album-footer .dock-hint,.native-mobile .mobile-dock-controls span{font-size:var(--type-label);line-height:1.4;letter-spacing:0;color:var(--sub)}
+.album-footer .album-contact{font-size:12px;font-weight:400;line-height:1.4;letter-spacing:0;gap:var(--space-5)}
+.album-footer .album-contact a{gap:var(--space-1)}
+.album-footer .album-contact .contact-label{opacity:1;font-weight:500}
+.album-context{gap:var(--space-3)}
+.album-context .back-link,.album-context .album-separator,.album-context h1{font-size:var(--type-small);line-height:1.5;letter-spacing:0}
+.album-context h1{font-weight:550}
+.work-current .section-kicker{font-size:var(--type-label);font-weight:500;letter-spacing:var(--tracking-label);line-height:1.4;margin:0 0 var(--space-3)}
+.work-current h2{font-size:var(--type-title);font-weight:550;line-height:1.17;letter-spacing:var(--tracking-title);margin:0}
+.work-current #work-meta{font-size:var(--type-small);line-height:1.5;letter-spacing:0;margin:var(--space-2) 0 0}
+.work-current .work-description{font-size:15px;line-height:1.7;letter-spacing:var(--tracking-body);margin:var(--space-4) 0 0;max-width:34em}
+.work-current .open-album{font-size:var(--type-small);font-weight:550;line-height:1.4;margin-top:var(--space-5);gap:var(--space-3);padding-bottom:var(--space-2)}
+.work-indicators button,.work-scroll-label{font-size:var(--type-label);line-height:1.4;letter-spacing:0}
+.work-empty strong{font-size:var(--type-section);font-weight:550;line-height:1.25;letter-spacing:var(--tracking-title)}
+.work-empty span{font-size:var(--type-small);line-height:1.6}
+.index-page,.about-page{padding-bottom:var(--space-9)}
+.index-heading h1,.about-page>h1{font-size:var(--type-page);font-weight:550;line-height:1.1;letter-spacing:var(--tracking-title);margin:0}
+.index-page .index-heading{margin-bottom:var(--space-7)}
+.index-page .back-link,.back-link,.index-heading p{font-size:var(--type-small);line-height:1.5;letter-spacing:0}
+.index-page .back-link{margin-bottom:var(--space-5)}
+.index-group{padding:var(--space-6) 0 var(--space-7)}
+.index-group h2{font-size:var(--type-section);font-weight:550;line-height:1.25;letter-spacing:var(--tracking-title);margin:0 0 var(--space-5)}
+.index-group .index-grid{column-gap:var(--space-5);row-gap:var(--space-7)}
+.index-caption{font-size:17px;line-height:1.35;font-weight:550;letter-spacing:-.018em;margin:var(--space-3) 0 0;gap:var(--space-2)}
+.index-caption>span:last-child{font-size:12px;font-weight:400;letter-spacing:0}
+.index-meta{font-size:12px;line-height:1.5;letter-spacing:0;color:var(--sub);margin:var(--space-1) 0 0}
+.index-description{font-size:14px;line-height:1.65;letter-spacing:var(--tracking-body);margin:var(--space-2) 0 0}
+.detail-page>.back-link{font-size:var(--type-small);line-height:1.5}
+.detail-lead{gap:clamp(32px,6vw,96px)}
+.detail-copy .project-heading .section-kicker{font-size:var(--type-label);font-weight:500;letter-spacing:.035em;line-height:1.5;margin:0 0 var(--space-3)}
+.detail-copy .project-heading h1{font-size:clamp(32px,4vw,56px);font-weight:550;line-height:1.13;letter-spacing:var(--tracking-title);margin:0 0 var(--space-3)}
+.detail-copy .project-heading .year{font-size:var(--type-small);line-height:1.5;letter-spacing:0}
+.detail-copy .action-link,.detail-page .detail-copy .website-visit-link{font-size:14px;font-weight:550;line-height:1.5;letter-spacing:0;margin-top:var(--space-5)}
+.detail-visual-col .media-note,.detail-page .photo-caption{font-size:var(--type-small);line-height:1.6;letter-spacing:0}
+.detail-page .photo-caption{padding-top:var(--space-2)}
+.project-summary-section{width:min(100%,var(--measure));margin-top:var(--space-8)}
+.project-summary-section .project-summary{font-size:var(--type-body);line-height:1.8;letter-spacing:var(--tracking-body);margin:0}
+.detail-page>.detail-overview{margin-top:var(--space-8);padding-top:var(--space-6);gap:clamp(32px,6vw,96px)}
+.detail-page>.detail-section{margin-top:var(--space-8);padding-top:var(--space-6);gap:var(--space-4)}
+.detail-page .detail-overview h2,.detail-page .detail-section h2{font-size:var(--type-section);font-weight:550;line-height:1.25;letter-spacing:var(--tracking-title)}
+.detail-page>.detail-section>h2,.detail-page .detail-section .section-description{width:min(100%,var(--measure))}
+.detail-page .detail-section .section-description{font-size:var(--type-body);line-height:1.8;letter-spacing:var(--tracking-body)}
+.detail-page .facts div{font-size:14px;line-height:1.65;letter-spacing:var(--tracking-body);padding:var(--space-3) 0;gap:var(--space-3);grid-template-columns:minmax(88px,25%) minmax(0,1fr)}
+.detail-page .facts div:first-child{padding-top:0}
+.detail-page .facts dt{font-weight:500}
+.detail-page .facts dd{min-width:0}
+.detail-page .detail-section .detail-gallery{margin-top:var(--space-2);gap:var(--space-5)}
+.description-photo-gallery{margin-top:var(--space-6);gap:var(--space-5)}
+.detail-page>.detail-next{margin-top:var(--space-8);padding-top:var(--space-5)}
+.detail-page .detail-next a{font-size:14px;line-height:1.5;font-weight:500}
+.about-page .about-profile{margin:var(--space-7) 0 var(--space-8);gap:clamp(32px,6vw,88px)}
+.about-page .about-eyebrow{font-size:var(--type-label);line-height:1.4;font-weight:500;letter-spacing:var(--tracking-label);margin:0 0 var(--space-3)}
+.about-page .about-profile-name h2{font-size:clamp(38px,5vw,64px);font-weight:550;line-height:1.12;letter-spacing:var(--tracking-title)}
+.about-page .about-english-name{font-size:var(--type-body);line-height:1.5;letter-spacing:0;margin:var(--space-2) 0 0}
+.about-page .about-profile .about-copy{font-size:var(--type-body);line-height:1.8;letter-spacing:var(--tracking-body);max-width:var(--measure);margin:0}
+.about-page .about-copy p{margin:0}
+.about-page .about-copy p+p{margin-top:var(--space-4)}
+.about-page .about-row{padding:var(--space-6) 0}
+.about-page .about-row h2{font-size:18px;font-weight:550;line-height:1.4;letter-spacing:-.02em}
+.about-page .about-row p{font-size:15px;line-height:1.7;letter-spacing:var(--tracking-body)}
+.about-page .about-row .about-primary{font-size:17px;font-weight:550;margin-bottom:var(--space-1)}
+.about-page .about-fields{font-size:15px;line-height:1.65;gap:var(--space-2) var(--space-4)}
+.about-page .about-tool-list>div{font-size:14px;line-height:1.65;gap:var(--space-3);padding:var(--space-3) 0}
+.about-page .about-tool-list>div:first-child{padding-top:0}
+.about-page .about-tool-list>div:last-child{padding-bottom:0}
+@media(min-width:761px) and (max-height:720px){
+  .dock-heading h2{font-size:32px}
+  .dock-info h3{font-size:23px}
+  .work-current h2{font-size:clamp(24px,2.7vw,38px)}
+  .work-current .work-description{font-size:14px;line-height:1.6;margin-top:var(--space-3)}
+  .work-current .open-album{margin-top:var(--space-4)}
+}
+@media(max-width:760px){
+  :root{--type-page:36px;--type-title:28px;--type-section:23px;--type-body:15px;--type-small:13px;--type-label:11px}
+  .shell-header .identity{font-size:12px}
+  .shell-header .header-right{gap:var(--space-4)}
+  .shell-header .header-right .text-button{font-size:12px}
+  .intro #intro-title,.native-mobile .intro #intro-title{font-size:clamp(24px,9vw,68px);margin:var(--space-5) auto var(--space-4)}
+  .intro .intro-en,.native-mobile .intro .intro-en{font-size:15px;line-height:1.55}
+  .intro .intro-ko,.native-mobile .intro .intro-ko{font-size:13px;line-height:1.65;margin-top:var(--space-2)}
+  .intro .intro-link,.native-mobile .intro .intro-link{margin-top:var(--space-6)}
+  .dock-heading h2,.native-mobile .dock-heading h2{font-size:clamp(28px,7vw,36px)}
+  .dock-heading .section-kicker{margin-bottom:var(--space-2)}
+  .dock-info h3,.native-mobile .dock-info h3{font-size:23px}
+  .dock-info p,.native-mobile .dock-info p{font-size:12px}
+  .album-card .album-band span:last-child,.native-mobile .album-card .album-band span:last-child{font-size:10px}
+  .native-mobile .album-footer{gap:var(--space-1)}
+  .native-mobile .album-footer .album-contact{font-size:11px;gap:var(--space-3)}
+  .native-mobile .album-footer .album-contact a{padding:4px 0}
+  .index-page,.about-page,.native-mobile .index-page,.native-mobile .about-page{padding-bottom:var(--space-8)}
+  .index-page .index-heading,.native-mobile .index-page .index-heading{margin-bottom:var(--space-6)}
+  .index-group,.native-mobile .index-page .index-group{padding:var(--space-5) 0 var(--space-6)}
+  .index-group h2{margin-bottom:var(--space-4)}
+  .index-group .index-grid,.native-mobile .index-page .index-grid{row-gap:var(--space-6);column-gap:var(--space-4)}
+  .index-caption,.native-mobile .index-page .index-caption{font-size:16px}
+  .index-meta,.native-mobile .index-page .index-meta{font-size:12px}
+  .index-description,.native-mobile .index-page .index-description{font-size:13px;line-height:1.65}
+  .detail-lead,.native-mobile .detail-lead{gap:var(--space-5)}
+  .detail-copy .project-heading h1,.native-mobile .detail-copy .project-heading h1{font-size:clamp(30px,8vw,44px)}
+  .detail-copy .action-link,.native-mobile .detail-copy .action-link{margin-top:var(--space-4)}
+  .project-summary-section,.native-mobile .project-summary-section{margin-top:var(--space-6)}
+  .project-summary-section .project-summary,.native-mobile .project-summary-section .project-summary{font-size:var(--type-body);line-height:1.8}
+  .detail-page>.detail-overview,.native-mobile .detail-page>.detail-overview,.detail-page>.detail-section,.native-mobile .detail-page>.detail-section{margin-top:var(--space-7);padding-top:var(--space-5);gap:var(--space-4)}
+  .detail-page .detail-section .section-description,.native-mobile .detail-page .detail-section .section-description{font-size:var(--type-body);line-height:1.8}
+  .detail-page .facts div,.native-mobile .detail-page .facts div{font-size:13px;grid-template-columns:minmax(72px,25%) minmax(0,1fr)}
+  .detail-page .photo-caption{font-size:12px}
+  .detail-page .detail-section .detail-gallery,.native-mobile .detail-page .detail-section .detail-gallery,.description-photo-gallery,.native-mobile .description-photo-gallery{gap:var(--space-4)}
+  .detail-page>.detail-next,.native-mobile .detail-page>.detail-next{margin-top:var(--space-7)}
+  .about-page .about-profile{margin:var(--space-6) 0 var(--space-7);gap:var(--space-5)}
+  .about-page .about-profile .about-copy{font-size:var(--type-body)}
+  .about-page .about-row{padding:var(--space-5) 0;gap:var(--space-3)}
+  .about-page .about-row p,.about-page .about-fields{font-size:14px}
+  .about-page .about-tool-list>div{font-size:13px}
+}
+.native-mobile .album-context .back-link,.native-mobile .album-context h1{font-size:13px;line-height:1.4}
+.native-mobile .work-current .section-kicker{font-size:11px;line-height:1.3;margin-bottom:4px}
+.native-mobile .work-current h2{font-size:clamp(23px,6vw,29px);line-height:1.15}
+.native-mobile .work-current #work-meta{font-size:12px;line-height:1.4;margin-top:4px}
+.native-mobile .work-current .work-description{font-size:13px;line-height:1.55;margin-top:4px}
+.native-mobile .work-current .open-album{font-size:12px;line-height:1.4;margin-top:4px;padding:4px 0}
+@media(orientation:portrait) and (max-height:700px){
+  .native-mobile .work-current h2{font-size:clamp(21px,5.8vw,26px)}
+  .native-mobile .work-current .work-description{font-size:12px;line-height:1.45}
+  .native-mobile .work-current #work-meta{font-size:11px}
+}
+@media(orientation:portrait) and (max-height:580px){
+  .native-mobile .work-current h2{font-size:21px}
+  .native-mobile .work-current .work-description{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .native-mobile .intro #intro-title{font-size:clamp(28px,7vw,64px)}
+  .native-mobile .work-current h2{font-size:clamp(20px,4vw,27px)}
+  .native-mobile .work-current .work-description{font-size:12px}
+}
+@media(max-width:380px){.native-mobile .album-footer .album-contact{gap:0}}
+</style><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin="anonymous"/><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin="anonymous"/>
+<meta content="0.23.0" name="archive-version"/></head><body><header class="shell-header"><a class="identity" href="#home">Chae min seok<span> / Personal archive</span></a><div class="header-right"><a class="text-button" href="#index">Index</a><a class="text-button" href="#about">About</a></div></header>
 <main>
 <div id="home-page">
 <section aria-labelledby="intro-title" class="intro" id="intro"><div class="intro-inner"><span class="intro-kicker">A personal archive by Minseok Chae</span><h1 id="intro-title" aria-label="Things I've made. — Chae Min Seok"><span class="type-title" aria-hidden="true"><span class="type-title-size">Things I've made.</span><span class="type-title-live"><span id="type-title-text">Things I've made.</span><span class="type-title-caret"></span></span></span></h1><p class="intro-en">A collection of my work, ideas, and experiments.</p><p class="intro-ko">만들어온 작업과 생각, 그리고 다양한 시도들을 기록합니다.</p><a class="intro-link" href="#albums"><span class="explore-label">Explore the archive</span><span class="explore-arrow" aria-hidden="true">↓</span></a></div></section>
@@ -473,7 +657,7 @@ html:not(.native-mobile) .dock-zone{bottom:max(68px,8%)}
 <h1>About</h1><a class="manage-works-link" href="./admin.html" target="_blank" rel="noopener noreferrer">Manage works ↗</a>
 <div class="about-profile">
   <div class="about-profile-name"><p class="about-eyebrow">PROFILE</p><h2>채민석</h2><p class="about-english-name" lang="en">Minseok Chae</p></div>
-  <p class="about-copy">안녕하세요, 채민석입니다.<br>시각디자인과 디지털아트를 공부하며 그래픽 디자인, 웹사이트, 영상, 인터랙티브 콘텐츠 등 다양한 매체를 통해 작업하고 있습니다. 아이디어를 시각적 형태로 구체화하고, 디자인과 기술을 연결해 새로운 경험을 만들어가는 과정에 관심이 있습니다.<br><br>이곳은 지금까지의 작업과 생각, 다양한 시도를 기록하는 개인 아카이브입니다.</p>
+  <div class="about-copy"><p>안녕하세요, 채민석입니다.<br>시각디자인과 디지털아트를 공부하며 그래픽 디자인, 웹사이트, 영상, 인터랙티브 콘텐츠 등 다양한 매체를 통해 작업하고 있습니다. 아이디어를 시각적 형태로 구체화하고, 디자인과 기술을 연결해 새로운 경험을 만들어가는 과정에 관심이 있습니다.</p><p>이곳은 지금까지의 작업과 생각, 다양한 시도를 기록하는 개인 아카이브입니다.</p></div>
 </div>
 <div class="about-information">
   <section class="about-row" aria-labelledby="about-education"><h2 id="about-education">Education</h2><div><p class="about-primary">연세대학교</p><p>시각디자인학 · 디지털아트학 전공 재학 중</p></div></section>
