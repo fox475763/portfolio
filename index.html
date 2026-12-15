@@ -416,8 +416,8 @@ html.album-locked .scroll-rail{display:none!important}
 .type-title{display:inline-grid;vertical-align:baseline;text-align:left;max-width:100%}
 .type-title-size,.type-title-live{grid-area:1/1;white-space:nowrap}
 .type-title-size{visibility:hidden}
-.type-title-live{justify-self:start}
-.type-title-caret{display:inline-block;width:0;height:.82em;border-left:max(1px,.022em) solid currentColor;margin-left:.075em;vertical-align:-.025em;opacity:0}
+.type-title-live{justify-self:start;position:relative}
+.type-title-caret{position:absolute;left:100%;top:.1em;display:inline-block;width:0;height:.82em;border-left:max(1px,.022em) solid currentColor;margin-left:.075em;vertical-align:-.025em;opacity:0}
 .type-title.is-active .type-title-caret{opacity:1}
 .type-title.is-holding .type-title-caret{animation:titleCaretBlink 1s step-end infinite}
 @keyframes titleCaretBlink{0%,100%{opacity:1}50%{opacity:0}}
@@ -441,7 +441,7 @@ html.album-locked .scroll-rail{display:none!important}
 }
 @media(prefers-reduced-motion:reduce){.type-title-caret{display:none!important}}
 </style><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+KR:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'" rel="stylesheet"/>
-<meta content="0.22.4" name="archive-version"/></head><body><header class="shell-header"><a class="identity" href="#home">MINSEOK CHAE<span> / Personal archive</span></a><div class="header-right"><a class="text-button" href="#index">Index</a><a class="text-button" href="#about">About</a></div></header>
+<meta content="0.22.5" name="archive-version"/></head><body><header class="shell-header"><a class="identity" href="#home">MINSEOK CHAE<span> / Personal archive</span></a><div class="header-right"><a class="text-button" href="#index">Index</a><a class="text-button" href="#about">About</a></div></header>
 <main>
 <div id="home-page">
 <section aria-labelledby="intro-title" class="intro" id="intro"><div class="intro-inner"><span class="intro-kicker">A personal archive by Minseok Chae</span><h1 id="intro-title" aria-label="Things I've made. — Chae Min Seok"><span class="type-title" aria-hidden="true"><span class="type-title-size">Things I've made.</span><span class="type-title-live"><span id="type-title-text">Things I've made.</span><span class="type-title-caret"></span></span></span></h1><p class="intro-en">A collection of my work, ideas, and experiments.</p><p class="intro-ko">만들어온 작업과 생각, 그리고 다양한 시도들을 기록합니다.</p><a class="intro-link" href="#albums">Explore the archive <span aria-hidden="true">↓</span></a><div class="intro-contact" aria-label="Contact"><a href="https://www.instagram.com/cracker_zzz/" target="_blank" rel="noopener noreferrer"><span class="contact-label">Instagram</span> @cracker_zzz</a><a href="mailto:fox475763@gmail.com"><span class="contact-label">Email</span> fox475763@gmail.com</a></div></div></section>
@@ -696,13 +696,13 @@ $('.intro-link').addEventListener('click',e=>{e.preventDefault();history.pushSta
 addEventListener('keydown',e=>{if(e.key==='Escape'&&home.hidden&&!e.defaultPrevented)location.hash=activeRoute==='project'?projectBack.slice(1):'albums'});addEventListener('hashchange',route);route();
 // Type only while the landing title is visible; leave a stable accessible heading.
 (function initTitleTypewriter(){
- const title=$('.type-title'),node=$('#type-title-text'),intro=$('#intro');
+ const title=$('.type-title'),node=$('#type-title-text'),size=$('.type-title-size'),intro=$('#intro');
  const phrases=["Things I've made.","Chae Min Seok"];
  let phrase=0,count=0,mode='type',timer=0,visible=false;
  function stop(){clearTimeout(timer);timer=0;title.classList.remove('is-active','is-holding')}
  function allowed(){return visible&&!home.hidden&&!document.hidden&&!reduced.matches}
  function schedule(ms){timer=setTimeout(tick,ms)}
- function paint(){node.textContent=phrases[phrase].slice(0,count);title.classList.toggle('is-holding',mode==='hold')}
+ function paint(){if(size.textContent!==phrases[phrase])size.textContent=phrases[phrase];node.textContent=phrases[phrase].slice(0,count);title.classList.toggle('is-holding',mode==='hold')}
  function tick(){
   timer=0;if(!allowed()){stop();return}
   if(mode==='type'){
@@ -716,7 +716,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&home.hidden&&!e.defaultPreve
   }
  }
  function sync(){
-  if(reduced.matches){stop();node.textContent=phrases[0];phrase=0;count=0;mode='type';return}
+  if(reduced.matches){stop();size.textContent=phrases[0];node.textContent=phrases[0];phrase=0;count=0;mode='type';return}
   if(!allowed()){stop();return}
   if(timer)return;
   title.classList.add('is-active');paint();schedule(mode==='hold'?3000:mode==='erase'?45:100);
