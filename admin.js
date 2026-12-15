@@ -235,11 +235,11 @@ async function refresh(){
   try{
     let data;
     try{data=await latest();source="github";}catch{data=await getCatalog("./works.json");source="site";}
-    works=data;base=JSON.stringify(data);loaded=true;dirty=false;changed=false;current=null;
+    base=JSON.stringify(data);works=(globalThis.archiveCaseStudies||((items)=>items))(data);loaded=true;dirty=false;changed=JSON.stringify(works)!==base;current=null;
     $("workspace").hidden=false;$("editor").hidden=true;$("editor-title").textContent="작품 선택";$("output").hidden=true;
     try{const r=await fetch("./archive-seed.json");if(r.ok)original=await r.json();}catch{}
     draw();$("copy").disabled=false;$("download").disabled=false;
-    notice(source==="github"?"GitHub 최신 작품 "+works.length+"개를 불러왔습니다.":"배포된 사이트에서 작품 "+works.length+"개를 불러왔습니다. GitHub 최신 파일과 다른지 저장 전 확인하세요.");
+    notice((source==="github"?"GitHub 최신 작품 "+works.length+"개를 불러왔습니다.":"배포된 사이트에서 작품 "+works.length+"개를 불러왔습니다. GitHub 최신 파일과 다른지 저장 전 확인하세요.")+(changed?"\n웹사이트 사례 연구 구성이 업데이트되었습니다. JSON 다운로드로 기존 works.json에 반영할 수 있습니다.":""));
   }catch(e){notice("작품을 불러오지 못했습니다. Cloudflare 최신 배포를 확인하거나 GitHub 편집을 직접 열어 주세요.");}
 }
 $("filter").onchange=draw;$("add").onclick=()=>{if(canLeave())select(null);};

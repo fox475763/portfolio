@@ -19,3 +19,15 @@
 /works.json
   Cache-Control: no-cache, must-revalidate
   X-Content-Type-Options: nosniff
+
+/catalog.json
+  Cache-Control: no-cache, must-revalidate
+  X-Content-Type-Options: nosniff
+
+/assets/catalog/*
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff
+
+/case-studies.js
+  Cache-Control: no-cache, must-revalidate
+  X-Content-Type-Options: nosniff
