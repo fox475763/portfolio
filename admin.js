@@ -275,7 +275,7 @@ function apply(){
     if(album!==oldAlbum){p.categories=p.categories.filter(c=>!albums.includes(c));if(album!=="other")p.categories.unshift(album);if(!p.categories.length)p.categories=["interactive"];}
     if(!p.label)p.label=names[album]||"Work";
     if(Array.isArray(p.sections)&&p.sections.some(section=>!String(section.title||"").trim()))throw Error("상세 설명 섹션의 소제목을 입력하세요.");
-    const i=works.findIndex(x=>x.id===p.id);const next=works.slice();if(i<0)next.push(p);else next[i]=p;
+    const i=works.findIndex(x=>x.id===p.id);const next=works.slice();if(i<0){next.unshift(p);}else next[i]=p;
     if(catalogBytes(next)>MAX_CATALOG_BYTES)throw Error("작품 데이터가 20MiB를 초과합니다.");works=next;
     select(p);markChanged();status("편집 목록에 적용 완료. GitHub에 저장하면 공개됩니다.");return true;
   }catch(e){status(e.message,true);return false;}
