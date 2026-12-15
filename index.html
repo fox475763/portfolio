@@ -352,15 +352,28 @@ html.album-locked #work-stage{position:relative;top:0}
 html.album-locked .scroll-rail{display:none!important}
 .work-rail{pointer-events:auto;touch-action:pan-x pinch-zoom;overscroll-behavior:contain;user-select:none}
 .work-card,.native-mobile .work-card,.native-mobile .work-rail{touch-action:pan-x pinch-zoom}
-@media(min-width:761px){html:not(.native-mobile) .work-rail{left:35%;clip-path:none}html:not(.native-mobile) .work-card{left:33.8461538%}}
+@media(min-width:761px){html:not(.native-mobile) .work-rail{left:35%;clip-path:none}html:not(.native-mobile) .work-card{left:46.1538462%}}
 .native-mobile .work-stage{--mobile-stage-h:100dvh;grid-template-rows:auto minmax(0,1fr) auto auto}
 .native-mobile .work-info{min-height:0}
 .native-mobile .mobile-work-nav{min-height:30px}
 .native-mobile .mobile-dock-controls{pointer-events:none}
 .native-mobile .work-card{max-height:100%}
 @media(max-height:520px) and (orientation:landscape){.native-mobile .work-stage{grid-template-rows:auto minmax(0,1fr) auto}.native-mobile .work-current .work-description{-webkit-line-clamp:2}}
+/* V0.22.1 — gesture ownership and feathered gallery edges */
+.native-mobile .dock-zone,.native-mobile .album-rail,.native-mobile .album-card,.native-mobile .album-card *{touch-action:pan-y pinch-zoom}
+.native-mobile .album-card .visual,.native-mobile .album-card .visual *,.native-mobile .work-card .visual,.native-mobile .work-card .visual *{pointer-events:none}
+.native-mobile .work-rail,.native-mobile .work-card,.native-mobile .work-card *{touch-action:none}
+.work-rail{mask-image:linear-gradient(to bottom,transparent 0%,#000 12%,#000 79%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 12%,#000 79%,transparent 100%)}
+.native-mobile .work-rail{mask-image:linear-gradient(to bottom,transparent 0%,#000 10%,#000 76%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 10%,#000 76%,transparent 100%)}
+.native-mobile .work-info{background:transparent;padding-top:5px}
+.native-mobile .work-current h2{min-height:2.32em}
+.native-mobile .work-current .work-description{min-height:3.2em}
+.native-mobile .work-card{max-height:none}
+.native-mobile .album-rail{mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent)}
+@media(max-height:520px) and (orientation:landscape){.native-mobile .work-current h2,.native-mobile .work-current .work-description{min-height:0}}
+@media(max-height:620px) and (orientation:portrait){.native-mobile .work-current h2{font-size:22px;min-height:0;-webkit-line-clamp:1}.native-mobile .work-current .work-description{min-height:0;-webkit-line-clamp:1}.native-mobile .work-stage{padding-top:65px;gap:6px}}
 </style><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+KR:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'" rel="stylesheet"/>
-<meta content="0.22.0" name="archive-version"/></head><body><header class="shell-header"><a class="identity" href="#home">MINSEOK CHAE<span> / Personal archive</span></a><div class="header-right"><a class="text-button" href="#index">Index</a><a class="text-button" href="#about">About</a></div></header>
+<meta content="0.22.1" name="archive-version"/></head><body><header class="shell-header"><a class="identity" href="#home">MINSEOK CHAE<span> / Personal archive</span></a><div class="header-right"><a class="text-button" href="#index">Index</a><a class="text-button" href="#about">About</a></div></header>
 <main>
 <div id="home-page">
 <section aria-labelledby="intro-title" class="intro" id="intro"><div class="intro-inner"><span class="intro-kicker">A personal archive by Minseok Chae</span><h1 id="intro-title">Things I've made.</h1><p class="intro-en">A collection of my work, ideas, and experiments.</p><p class="intro-ko">만들어온 작업과 생각, 그리고 다양한 시도들을 기록합니다.</p><a class="intro-link" href="#albums">Explore the archive <span aria-hidden="true">↓</span></a></div></section>
@@ -492,7 +505,7 @@ if(moving&&!rm)dockRAF=requestAnimationFrame(paintDock);else if(!drag&&Math.abs(
 function getBounds(){zoneBounds=zone.getBoundingClientRect();return zoneBounds}
 function inCardZone(e){const bounds=zoneBounds||getBounds();const y=e.clientY-bounds.top;return nativeMobile?y>=0&&y<Math.min(bounds.height,cardW*1.35+24):y>bounds.height*.08&&y<bounds.height*.67}
 zone.addEventListener('pointerenter',getBounds);zone.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(nativeMobile&&!drag.moved&&Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.15){drag=null;return}if(!drag.moved&&Math.abs(dx)>(nativeMobile?5:7)&&Math.abs(dx)>Math.abs(dy)*(nativeMobile?1.15:1)){if(nativeMobile){drag.phase=phase;targetPhase=phase;phaseV=0}drag.moved=true;try{zone.setPointerCapture(e.pointerId)}catch{};zone.classList.add('dragging');hoverX=null}if(drag.moved){const now=performance.now();const dt=now-drag.lastTime;if(dt>0)drag.velocity=.72*drag.velocity+.28*(e.clientX-drag.lastX)/dt;drag.lastX=e.clientX;drag.lastTime=now;targetPhase=drag.phase-dx/step;wakeDock();return}}if(e.pointerType==='mouse'&&!nativeMobile){const bounds=zoneBounds||getBounds();hoverX=inCardZone(e)?e.clientX-bounds.left-zoneW/2:null;wakeDock()}});
-zone.addEventListener('pointerleave',()=>{hoverX=null;wakeDock()});zone.addEventListener('pointerdown',e=>{if(e.button!==0||e.isPrimary===false||!inCardZone(e))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,phase:phase,moved:false,lastX:e.clientX,lastTime:performance.now(),velocity:0};if(!nativeMobile)targetPhase=phase;wakeDock()});function endDrag(e){if(!drag||drag.id!==e.pointerId)return;if(drag.moved){suppressUntil=performance.now()+250;const momentum=e.type!=='pointercancel'&&performance.now()-drag.lastTime<100?Math.max(-.85,Math.min(.85,-drag.velocity*140/step)):0;const offset=nativeMobile?0:.5;targetPhase=Math.round(targetPhase+momentum-offset)+offset;zone.classList.remove('dragging')}drag=null;wakeDock()}zone.addEventListener('pointerup',endDrag);zone.addEventListener('pointercancel',endDrag);zone.addEventListener('lostpointercapture',endDrag);addEventListener('pointerup',endDrag);
+zone.addEventListener('pointerleave',()=>{hoverX=null;wakeDock()});zone.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||e.isPrimary===false||(!e.target.closest('.album-card')&&!inCardZone(e)))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,phase:phase,moved:false,lastX:e.clientX,lastTime:performance.now(),velocity:0};if(!nativeMobile)targetPhase=phase;wakeDock()});function endDrag(e){if(!drag||drag.id!==e.pointerId)return;if(drag.moved){suppressUntil=performance.now()+250;const momentum=e.type!=='pointercancel'&&performance.now()-drag.lastTime<100?Math.max(-.85,Math.min(.85,-drag.velocity*140/step)):0;const offset=nativeMobile?0:.5;targetPhase=Math.round(targetPhase+momentum-offset)+offset;zone.classList.remove('dragging')}drag=null;wakeDock()}zone.addEventListener('pointerup',endDrag);zone.addEventListener('pointercancel',endDrag);zone.addEventListener('lostpointercapture',endDrag);addEventListener('pointerup',endDrag);
 
 function wheelPixels(e,v){return v*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)}
 function snapHome(to){homeSnapUntil=performance.now()+720;window.scrollTo({top:to,behavior:reduced.matches?'instant':'smooth'})}
@@ -524,19 +537,53 @@ function measureWorks(){
 }
 function gotoWork(i){if(!currentWorks.length)return;workTarget=Math.max(0,Math.min(currentWorks.length-1,i));wakeWorks()}
 
-function updateWork(i){if(i===workIndex)return;workIndex=i;const p=currentWorks[i];if(!p)return;$('#work-num').textContent='WORK '+pad(i+1)+' / '+pad(currentWorks.length);$('#work-title').textContent=p.title;$('#work-meta').textContent=[p.label,p.year].filter(Boolean).join(' · ');$('#work-description').textContent=p.youtube?(p.text||'').slice(0,180):p.text||'';if(!reduced.matches)enter($('#work-current'));$('#open-work').href='#project/'+encodeURIComponent(p.id)+'?album='+currentAlbum.id;workNav.forEach((b,j)=>b.setAttribute('aria-current',String(j===i)));if(nativeMobile&&workNav[i]){const nav=$('#work-indicators'),b=workNav[i],nr=nav.getBoundingClientRect(),br=b.getBoundingClientRect();if(br.left<nr.left)nav.scrollLeft+=br.left-nr.left-8;else if(br.right>nr.right)nav.scrollLeft+=br.right-nr.right+8}}
+function updateWork(i){if(i===workIndex)return;workIndex=i;const p=currentWorks[i];if(!p)return;$('#work-num').textContent='WORK '+pad(i+1)+' / '+pad(currentWorks.length);$('#work-title').textContent=p.title;$('#work-meta').textContent=[p.label,p.year].filter(Boolean).join(' · ');$('#work-description').textContent=p.youtube?(p.text||'').slice(0,180):p.text||'';if(!reduced.matches&&!nativeMobile)enter($('#work-current'));$('#open-work').href='#project/'+encodeURIComponent(p.id)+'?album='+currentAlbum.id;workNav.forEach((b,j)=>b.setAttribute('aria-current',String(j===i)));if(nativeMobile&&workNav[i]){const nav=$('#work-indicators'),b=workNav[i],nr=nav.getBoundingClientRect(),br=b.getBoundingClientRect();if(br.left<nr.left)nav.scrollLeft+=br.left-nr.left-8;else if(br.right>nr.right)nav.scrollLeft+=br.right-nr.right+8}}
 function wakeWorks(){if(!workRAF&&activeRoute==='album'&&!document.hidden){workLast=0;workRAF=requestAnimationFrame(paintWorks)}}
-function paintWorks(t){workRAF=0;if(activeRoute!=='album'||!workCards.length||document.hidden)return;const target=Math.max(0,Math.min(currentWorks.length-1,workTarget));const dt=workLast?Math.min(.032,(t-workLast)/1000):1/60;workLast=t;if(reduced.matches){workPosition=Math.round(target);workV=0}else [workPosition,workV]=spring(workPosition,workV,target,dt,265,29);const moving=Math.abs(workPosition-target)>.001||Math.abs(workV)>.001;if(!moving){workPosition=target;workV=0}const i=Math.max(0,Math.min(currentWorks.length-1,Math.round(workPosition)));updateWork(i);workCards.forEach((b,j)=>{const d=j-workPosition,ad=Math.abs(d);b.style.setProperty('--dy',(d*workSpacing).toFixed(2)+'px');b.style.setProperty('--scale',(1-.32*Math.min(ad,1)-.12*Math.min(Math.max(ad-1,0),1)).toFixed(4));b.style.setProperty('--alpha',Math.max(0,Math.min(1,2-ad)).toFixed(3));b.classList.toggle('current',j===i);b.classList.toggle('off',ad>1.5);b.tabIndex=ad>1.5?-1:0;b.setAttribute('aria-hidden',String(ad>1.5))});if(moving&&!reduced.matches)workRAF=requestAnimationFrame(paintWorks)}
+function paintWorks(t){workRAF=0;if(activeRoute!=='album'||!workCards.length||document.hidden)return;const target=Math.max(0,Math.min(currentWorks.length-1,workTarget));const dt=workLast?Math.min(.032,(t-workLast)/1000):1/60;workLast=t;if(workDrag?.moved){workPosition=target;workV=0}else if(reduced.matches){workPosition=Math.round(target);workV=0}else [workPosition,workV]=spring(workPosition,workV,target,dt,265,29);const moving=Math.abs(workPosition-target)>.001||Math.abs(workV)>.001;if(!moving){workPosition=target;workV=0}const i=Math.max(0,Math.min(currentWorks.length-1,Math.round(workPosition)));updateWork(i);workCards.forEach((b,j)=>{const d=j-workPosition,ad=Math.abs(d);b.style.setProperty('--dy',(d*workSpacing).toFixed(2)+'px');b.style.setProperty('--scale',(1-.32*Math.min(ad,1)-.12*Math.min(Math.max(ad-1,0),1)).toFixed(4));b.style.setProperty('--alpha',Math.max(0,Math.min(1,2-ad)).toFixed(3));b.classList.toggle('current',j===i);b.classList.toggle('off',ad>1.5);b.tabIndex=ad>1.5?-1:0;b.setAttribute('aria-hidden',String(ad>1.5))});if(moving&&!reduced.matches)workRAF=requestAnimationFrame(paintWorks)}
 let workWheelAt=0,workWheelSum=0,workWheelLast=0,workWheelGoal=0;
 const workRail=$('#work-rail');let workDrag=null,workSuppress=0;
 workRail.addEventListener('wheel',e=>{if(activeRoute!=='album'||e.ctrlKey||e.metaKey)return;e.preventDefault();if(!currentWorks.length)return;const d=wheelPixels(e,e.deltaY||e.deltaX);if(!d)return;const now=performance.now();if(now-workWheelLast>120)workWheelSum=0;workWheelLast=now;workWheelSum+=d;if(Math.abs(workWheelSum)>=4&&now-workWheelAt>90){gotoWork(Math.round(workTarget)+Math.sign(workWheelSum)*Math.min(3,Math.max(1,Math.round(Math.abs(workWheelSum)/110))));workWheelAt=now;workWheelSum=0}},{passive:false});
-workRail.addEventListener('pointerdown',e=>{if(e.button!==0||e.isPrimary===false)return;workDrag={id:e.pointerId,y:e.clientY,start:workTarget,moved:false};});
+workRail.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||e.isPrimary===false)return;workDrag={id:e.pointerId,y:e.clientY,start:workTarget,moved:false};});
 workRail.addEventListener('pointermove',e=>{if(!workDrag||e.pointerId!==workDrag.id)return;const dy=e.clientY-workDrag.y;if(!workDrag.moved&&Math.abs(dy)>6){workDrag.moved=true;workDrag.start=workPosition;try{workRail.setPointerCapture(e.pointerId)}catch{}}if(workDrag.moved)gotoWork(workDrag.start-dy/Math.max(45,workSpacing*.75));});
 function finishWorkDrag(e){if(!workDrag||e.pointerId!==workDrag.id)return;if(workDrag.moved){workSuppress=performance.now()+300;const dy=e.clientY-workDrag.y;const goal=Math.abs(dy)>18&&Math.round(workTarget)===Math.round(workDrag.start)?Math.round(workDrag.start)-Math.sign(dy):Math.round(workTarget);gotoWork(e.type==='pointerup'?goal:Math.round(workTarget))}workDrag=null}
 workRail.addEventListener('pointerup',finishWorkDrag);workRail.addEventListener('pointercancel',finishWorkDrag);workRail.addEventListener('lostpointercapture',finishWorkDrag);addEventListener('pointerup',finishWorkDrag);
 workRail.addEventListener('click',e=>{if(performance.now()<workSuppress){e.preventDefault();e.stopImmediatePropagation()}},true);
+// Native touch events complement mouse/pen Pointer Events. No pointer capture is needed for touch.
+function bindSwipe(el,axis,begin,move,end){
+ let gesture=null;
+ const point=(list,id)=>Array.from(list).find(t=>t.identifier===id);
+ el.addEventListener('touchstart',e=>{
+   if(e.touches.length!==1){if(gesture?.moved)end(gesture,true);gesture=null;return}
+   const t=e.changedTouches[0];if(!t)return;
+   gesture={id:t.identifier,x:t.clientX,y:t.clientY,last:axis==='x'?t.clientX:t.clientY,time:performance.now(),velocity:0,delta:0,moved:false};
+ },{passive:true});
+ el.addEventListener('touchmove',e=>{
+   if(!gesture||e.touches.length!==1)return;
+   const t=point(e.touches,gesture.id);if(!t)return;
+   const dx=t.clientX-gesture.x,dy=t.clientY-gesture.y,delta=axis==='x'?dx:dy,cross=axis==='x'?dy:dx;
+   if(!gesture.moved){
+     if(Math.abs(cross)>8&&Math.abs(cross)>Math.abs(delta)*1.15){gesture=null;return}
+     if(Math.abs(delta)<4||Math.abs(delta)<Math.abs(cross))return;
+     if(!e.cancelable){gesture=null;return}
+     gesture.moved=true;begin(gesture);
+   }
+   if(e.cancelable)e.preventDefault();
+   const now=performance.now(),v=axis==='x'?t.clientX:t.clientY,dt=now-gesture.time;
+   if(dt>0)gesture.velocity=.65*gesture.velocity+.35*(v-gesture.last)/dt;
+   gesture.time=now;gesture.last=v;gesture.delta=delta;move(gesture);
+ },{passive:false});
+ function finish(e){if(!gesture||!point(e.changedTouches,gesture.id))return;const g=gesture;gesture=null;if(g.moved){if(e.cancelable)e.preventDefault();end(g,e.type==='touchcancel')}}
+ el.addEventListener('touchend',finish,{passive:false});el.addEventListener('touchcancel',finish,{passive:false});
+}
+bindSwipe(zone,'x',g=>{if(home.hidden)return;drag={moved:true,id:-1};g.start=phase;targetPhase=phase;phaseV=0;hoverX=null;focusIndex=-1;zone.classList.add('dragging');},
+ g=>{if(!home.hidden&&drag?.id===-1){targetPhase=g.start-g.delta/Math.max(1,step);wakeDock()}},
+ (g,cancelled)=>{if(drag?.id!==-1)return;suppressUntil=performance.now()+350;const momentum=!cancelled&&performance.now()-g.time<100?Math.max(-1.2,Math.min(1.2,-g.velocity*150/Math.max(1,step))):0;let next=Math.round(targetPhase+momentum);if(!cancelled&&Math.abs(g.delta)>18&&next===Math.round(g.start))next-=Math.sign(g.delta);targetPhase=next;drag=null;zone.classList.remove('dragging');wakeDock()});
+bindSwipe(workRail,'y',g=>{if(activeRoute!=='album')return;workDrag={moved:true,id:-1};g.start=workPosition;workTarget=workPosition;workV=0;},
+ g=>{if(activeRoute==='album'&&workDrag?.id===-1)gotoWork(g.start-g.delta/Math.max(45,workSpacing*.72))},
+ (g,cancelled)=>{if(workDrag?.id!==-1)return;workSuppress=performance.now()+350;workDrag=null;const momentum=!cancelled&&performance.now()-g.time<100?Math.max(-1.25,Math.min(1.25,-g.velocity*140/Math.max(45,workSpacing*.72))):0;let next=Math.round(workTarget+momentum);if(!cancelled&&Math.abs(g.delta)>16&&next===Math.round(g.start))next-=Math.sign(g.delta);gotoWork(next)});
+zone.addEventListener('dragstart',e=>e.preventDefault());workRail.addEventListener('dragstart',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(nativeMobile||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||['home','albums','album'].includes(activeRoute)||Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.target.closest?.('video,iframe,input,textarea,select,[contenteditable]'))return;const d=wheelPixels(e,e.deltaY);if(!d)return;e.preventDefault();window.scrollBy({top:d*2.2,behavior:'instant'})},{passive:false});
- addEventListener('scroll',wakeWorks,{passive:true});addEventListener('resize',measureWorks);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}}else wakeWorks()});if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(nativeMobile&&activeRoute==='album')measureWorks()}).observe($('#work-rail'));addEventListener('keydown',e=>{if(activeRoute==='album'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&['ArrowDown','ArrowUp'].includes(e.key)&&!e.target.matches('input,textarea,select')){e.preventDefault();gotoWork(Math.round(workTarget)+(e.key==='ArrowDown'?1:-1))}});
+ addEventListener('scroll',wakeWorks,{passive:true});addEventListener('resize',measureWorks);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}}else wakeWorks()});if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(nativeMobile&&activeRoute==='album'&&!workDrag?.moved)measureWorks()}).observe($('#work-rail'));addEventListener('keydown',e=>{if(activeRoute==='album'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&['ArrowDown','ArrowUp'].includes(e.key)&&!e.target.matches('input,textarea,select')){e.preventDefault();gotoWork(Math.round(workTarget)+(e.key==='ArrowDown'?1:-1))}});
 function projectCard(p,from){const a=make('a','index-item');a.href='#project/'+encodeURIComponent(p.id)+(from?'?album='+encodeURIComponent(from):'');a.append(cover(p,false));const cap=make('div','index-caption');cap.append(make('span','',p.title),make('span','',p.year||''));a.append(cap);const meta=[p.label,p.tools].filter(Boolean).join(' · ');if(meta)a.append(make('p','index-meta',meta));if(p.text)a.append(make('p','index-description',p.text));return a}
 function emptyMessage(){const el=make('div','album-placeholder');el.append(make('strong','','An album in the making.'),make('span','','아직 등록된 작품이 없습니다. 새로운 작업을 기록할 공간입니다.'));return el}
 function youtubeLink(){const a=make('a','youtube-link','YouTube · @cracker_zzz ↗');a.href='https://www.youtube.com/@cracker_zzz/videos';a.target='_blank';a.rel='noopener noreferrer';return a}

@@ -26,7 +26,7 @@ function safeImage(value){
 }
 
 const MAX_CATALOG_BYTES=20*1024*1024,MAX_CLIPBOARD_BYTES=750*1024,MAX_PHOTO_BYTES=300*1024;
-let imageBusy=false;
+let imageBusy=false,pendingCover;
 function imageMessage(message,error=false){$("image-status").textContent=message;$("image-status").classList.toggle("error",error);}
 function photoList(){return Array.isArray(current?.descriptionImages)?current.descriptionImages:[];}
 function captionList(){
@@ -209,11 +209,13 @@ function draw(){
 }
 function showPreview(){
   if(!current)return;
-  const value=$("video-link").value.trim(),id=youtubeId(value),custom=$("cover-link").value.trim();
+  const value=$("video-link").value.trim(),id=youtubeId(value);
   const oldId=youtubeId(current.video),oldCover=current.cover===undefined?original.find(p=>p.id===current.id)?.cover:current.cover;
-  const retained=!standardThumb(oldCover)&&(!id||oldId===id)?safeImage(oldCover):"";
-  const url=safeImage(custom)||retained||(id?"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg":"");
-  const preview=$("preview");preview.hidden=!url;preview.onerror=()=>{preview.hidden=true;};
+  const retained=pendingCover===undefined&&!standardThumb(oldCover)&&(!id||oldId===id)?safeImage(oldCover):"";
+  const custom=pendingCover===undefined?retained:safeImage(pendingCover);
+  const url=custom||(id?"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg":"");
+  $("cover-state").textContent=custom?"사용자 지정 이미지":id?"YouTube 자동 썸네일":"기본 이미지";
+  const preview=$("preview");preview.hidden=!url;preview.onerror=()=>{preview.hidden=true;$("cover-status").textContent="미리보기를 불러오지 못했습니다. 이미지 주소나 파일을 확인하세요.";};
   if(url){preview.hidden=false;preview.src=url;}else preview.removeAttribute("src");
   $("video-note").textContent=value&&!id?"올바른 YouTube 공유 링크를 입력하세요.":id?"YouTube 연결 · 썸네일 자동 적용":"영상이 없는 작품은 비워 두세요.";
 }
@@ -225,7 +227,7 @@ function select(p){
   $("video-link").value=current.video||"";$("link").value=youtubeId(current.url)&&youtubeId(current.url)===youtubeId(current.video)?"":current.url||"";
   $("label").value=current.label||"";$("tools").value=current.tools||"";$("visibility").value=current.draft?"draft":"public";
   $("cover-link").value=/^https:\/\//i.test(current.cover||"")&&!standardThumb(current.cover)?current.cover:"";
-  dirty=false;showPreview();$("description-files").value="";$("description-image-url").value="";renderPhotos();renderSections();imageMessage("사진 설명과 순서를 수정할 수 있습니다. 첨부 사진은 작품 상세 페이지에 표시됩니다.");status("");draw();if(!p)$("title").focus();
+  pendingCover=undefined;$("cover-file").value="";$("cover-status").textContent="이미지 파일 또는 주소를 선택해 썸네일을 변경하세요.";dirty=false;showPreview();$("description-files").value="";$("description-image-url").value="";renderPhotos();renderSections();imageMessage("사진 설명과 순서를 수정할 수 있습니다. 첨부 사진은 작품 상세 페이지에 표시됩니다.");status("");draw();if(!p)$("title").focus();
 }
 function markChanged(){changed=JSON.stringify(works)!==base;$("output").hidden=true;notice(changed?"편집 목록에 반영되었습니다. 위의 작품 데이터 복사 버튼으로 GitHub에 저장하세요.":"현재 목록은 불러온 데이터와 같습니다.");}
 async function refresh(){
@@ -243,7 +245,17 @@ async function refresh(){
 $("filter").onchange=draw;$("add").onclick=()=>{if(canLeave())select(null);};
 $("reload").onclick=()=>{if((dirty||changed)&&!confirm("편집 목록을 버리고 최신 작품을 다시 불러올까요?"))return;refresh();};
 $("editor").addEventListener("input",()=>{dirty=true;});
-$("video-link").addEventListener("input",showPreview);$("cover-link").addEventListener("input",showPreview);
+$("video-link").addEventListener("input",showPreview);
+function coverMessage(message,error=false){$("cover-status").textContent=message;$("cover-status").classList.toggle("error",error);}
+$("cover-link").addEventListener("input",()=>{pendingCover=$("cover-link").value.trim();$("cover-file").value="";dirty=true;coverMessage("작품 수정 적용 후 GitHub에 저장하세요.");showPreview();});
+$("cover-reset").onclick=()=>{if(!current||imageBusy)return;pendingCover="";$("cover-link").value="";$("cover-file").value="";dirty=true;coverMessage("기본 썸네일 복원 예정. 작품 수정 적용 후 GitHub에 저장하세요.");showPreview();};
+$("cover-file").addEventListener("change",async()=>{
+ const file=$("cover-file").files?.[0];if(!file||!current||imageBusy)return;
+ const owner=current;imageBusy=true;const controls=[...document.querySelectorAll("#editor input,#editor button,#editor textarea,#editor select,#list button,#add,#reload,#copy,#download")];const states=controls.map(el=>[el,el.disabled]);controls.forEach(el=>el.disabled=true);coverMessage("썸네일 이미지 최적화 중…");
+ try{const image=await optimizePhoto(file);if(current!==owner)return;const next=works.filter(p=>p.id!==owner.id).concat({...owner,cover:image});if(catalogBytes(next)>MAX_CATALOG_BYTES)throw Error("작품 데이터가 20MiB를 초과합니다.");pendingCover=image;$("cover-link").value="";dirty=true;coverMessage("이미지 첨부 완료. 작품 수정 적용 후 GitHub에 저장하세요.");showPreview();}
+ catch(e){coverMessage(e.message,true);}
+ finally{imageBusy=false;for(const [el,disabled] of states)el.disabled=disabled;$("cover-file").value="";}
+});
 addEventListener("beforeunload",e=>{if(dirty||changed||imageBusy){e.preventDefault();e.returnValue="";}});
 function webLink(v,image=false){
   if(!v||(!image&&v==="ilsan-v113.html"))return v;
@@ -258,20 +270,20 @@ function apply(){
   if(!p.title){status("제목을 입력하세요.",true);$("title").focus();return false;}
   if(video&&!id){status("YouTube 공유 링크를 입력하세요.",true);return false;}
   try{
-    const external=webLink($("link").value.trim()),custom=webLink($("cover-link").value.trim(),true);
+    const external=webLink($("link").value.trim()),custom=pendingCover===undefined?"":/^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(pendingCover)?pendingCover:webLink(pendingCover,true);
     p.video=ytLink(id);p.url=external||ytLink(id);p.youtube=!!id;
     if(id){
       if(id!==oldId){p.embeddable=true;p.published="";}
       if(!existing||p.kind==="visual")p.kind="film";
       if(custom){p.cover=custom;p.coverSource="Custom thumbnail";}
-      else if(id!==oldId||standardThumb(p.cover)||!p.cover){p.cover="https://i.ytimg.com/vi/"+id+"/maxresdefault.jpg";p.coverSource="YouTube thumbnail";}
+      else if(pendingCover===""||id!==oldId||standardThumb(p.cover)||!p.cover){p.cover="https://i.ytimg.com/vi/"+id+"/maxresdefault.jpg";p.coverSource="YouTube thumbnail";}
     }else{
       delete p.embeddable;
       if(custom){p.cover=custom;p.coverSource="Custom thumbnail";}
-      else if(standardThumb(p.cover)){p.cover="";p.coverSource="";}
+      else if(pendingCover===""||standardThumb(p.cover)){p.cover="";p.coverSource="";}
       if(!existing)p.kind=album==="web"?"web":"visual";
     }
-    delete p.mediaData;delete p.mediaPath;delete p.localVideo;
+    if(id!==oldId){delete p.mediaData;delete p.mediaPath;delete p.localVideo;}
     if(album!==oldAlbum){p.categories=p.categories.filter(c=>!albums.includes(c));if(album!=="other")p.categories.unshift(album);if(!p.categories.length)p.categories=["interactive"];}
     if(!p.label)p.label=names[album]||"Work";
     if(Array.isArray(p.sections)&&p.sections.some(section=>!String(section.title||"").trim()))throw Error("상세 설명 섹션의 소제목을 입력하세요.");
