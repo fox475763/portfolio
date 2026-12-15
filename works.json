@@ -372,28 +372,6 @@
     "youtube": true
   },
   {
-    "id": "28df758d-6f4c-4b5e-af30-f8fee0e5fbf3",
-    "title": "팬케이크 만들기",
-    "categories": [
-      "film"
-    ],
-    "kind": "film",
-    "label": "Film & Video",
-    "year": "2025",
-    "text": "팬케이크를 만들어보아요.",
-    "url": "https://www.youtube.com/watch?v=HwQ2Q57ZLcs",
-    "video": "https://www.youtube.com/watch?v=HwQ2Q57ZLcs",
-    "cover": "https://i.ytimg.com/vi/HwQ2Q57ZLcs/maxresdefault.jpg",
-    "sections": [],
-    "draft": false,
-    "collection": "archive",
-    "tools": "Premiere pro",
-    "youtube": true,
-    "embeddable": true,
-    "published": "",
-    "coverSource": "YouTube thumbnail"
-  },
-  {
     "id": "87caff10-7c99-497b-8825-adcc86ad1f94",
     "title": "행복한 하루 보내세요",
     "categories": [
