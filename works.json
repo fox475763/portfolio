@@ -1,0 +1,400 @@
+[
+  {
+    "id": "gamttiz",
+    "title": "GAMTTIZ",
+    "categories": [
+      "web",
+      "brand"
+    ],
+    "kind": "web",
+    "label": "Brand identity · Website",
+    "year": "2026",
+    "tools": "",
+    "text": "감자튀김의 모양과 개성을 캐릭터로 발전시킨 브랜드 프로젝트입니다. 브랜드의 세계관과 시각 언어를 웹사이트로 확장했습니다.",
+    "sections": [
+      {
+        "title": "Brand identity",
+        "text": "캐릭터, 색상, 시각 언어와 브랜드 콘텐츠를 기록합니다.",
+        "images": []
+      },
+      {
+        "title": "Digital experience",
+        "text": "웹사이트 화면과 반응형 디자인을 기록합니다.",
+        "images": []
+      }
+    ],
+    "url": "https://fox475763.github.io/gamttiz/",
+    "cover": "",
+    "video": "",
+    "preview": "",
+    "collection": "archive",
+    "mock": "gamttiz-intro",
+    "coverSource": "저장소 인트로 코드 기반 재현 · 실제 캡처 교체 가능"
+  },
+  {
+    "id": "lake",
+    "title": "Ilsan Lake Park",
+    "categories": [
+      "web",
+      "brand"
+    ],
+    "kind": "web",
+    "label": "Information design · Website",
+    "year": "2026",
+    "tools": "",
+    "text": "일산호수공원의 공간과 변화에 관한 정보를 수집하고 분류하여 웹사이트로 시각화한 정보디자인 프로젝트입니다.",
+    "sections": [
+      {
+        "title": "Research & structure",
+        "text": "정보 수집, 분류 및 그루핑 자료를 기록합니다.",
+        "images": []
+      },
+      {
+        "title": "Design development",
+        "text": "아이디어 스케치와 디자인 발전 과정을 기록합니다.",
+        "images": []
+      },
+      {
+        "title": "Final outcome",
+        "text": "PC와 모바일의 최종 화면을 기록합니다.",
+        "images": []
+      }
+    ],
+    "url": "ilsan-v113.html",
+    "video": "",
+    "preview": "",
+    "collection": "archive",
+    "mock": "",
+    "coverSource": "V113 · 실제 첫 화면"
+  },
+  {
+    "id": "notch",
+    "title": "My Notch",
+    "categories": [
+      "interactive"
+    ],
+    "kind": "software",
+    "label": "Desktop application · UI/UX",
+    "year": "2026",
+    "tools": "",
+    "text": "Windows 환경에서 알림과 미디어 등 다양한 정보를 하나의 작은 인터페이스에 모아 보여주는 데스크톱 애플리케이션 프로젝트입니다.",
+    "sections": [
+      {
+        "title": "Interface & motion",
+        "text": "인터페이스와 모션 디자인을 기록합니다.",
+        "images": []
+      },
+      {
+        "title": "Development",
+        "text": "기능 구현과 개선 과정을 기록합니다.",
+        "images": []
+      }
+    ],
+    "url": "",
+    "cover": "",
+    "video": "",
+    "preview": "",
+    "collection": "archive",
+    "mock": "notch"
+  },
+  {
+    "id": "agent",
+    "title": "Pocket Agent",
+    "categories": [
+      "interactive"
+    ],
+    "kind": "game",
+    "label": "Game design · Interactive media",
+    "year": "2026",
+    "tools": "Unity",
+    "text": "다섯 가지 개성을 지닌 요원과 여러 미션을 중심으로 구성한 인터랙티브 게임 프로젝트입니다.",
+    "sections": [
+      {
+        "title": "Characters",
+        "text": "요원 캐릭터와 게임 세계관을 기록합니다.",
+        "images": []
+      },
+      {
+        "title": "Gameplay & mechanics",
+        "text": "미션과 플레이 흐름, 게임 UI를 기록합니다.",
+        "images": []
+      }
+    ],
+    "url": "",
+    "cover": "",
+    "video": "",
+    "preview": "",
+    "collection": "archive",
+    "mock": "agent"
+  },
+  {
+    "id": "arduino-drum",
+    "title": "Arduino Drum",
+    "categories": [
+      "interactive",
+      "experiments"
+    ],
+    "kind": "experiment",
+    "label": "Physical computing · Prototype",
+    "year": "2026",
+    "tools": "Arduino",
+    "text": "센서 입력과 음원 재생, RFID를 결합하는 인터랙티브 드럼 프로토타입 실험입니다.",
+    "sections": [
+      {
+        "title": "Prototype & process",
+        "text": "센서 테스트, 회로 및 제작 과정을 기록합니다.",
+        "images": []
+      }
+    ],
+    "url": "",
+    "cover": "",
+    "video": "",
+    "preview": "",
+    "collection": "playground",
+    "mock": "experiment"
+  },
+  {
+    "id": "yt-tKapJgOTuvA",
+    "title": "Turntable",
+    "draft": false,
+    "categories": [
+      "3d"
+    ],
+    "kind": "film",
+    "label": "3D Animation · YouTube",
+    "year": "",
+    "published": "",
+    "text": "",
+    "cover": "https://i.ytimg.com/vi/tKapJgOTuvA/maxresdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=tKapJgOTuvA",
+    "url": "https://www.youtube.com/watch?v=tKapJgOTuvA",
+    "embeddable": true,
+    "youtube": true,
+    "sections": []
+  },
+  {
+    "id": "yt-p-BfoPMw5qI",
+    "title": "Treadmill",
+    "draft": false,
+    "categories": [
+      "3d"
+    ],
+    "kind": "film",
+    "label": "3D Animation · YouTube",
+    "year": "",
+    "published": "",
+    "text": "",
+    "cover": "https://i.ytimg.com/vi/p-BfoPMw5qI/maxresdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=p-BfoPMw5qI",
+    "url": "https://www.youtube.com/watch?v=p-BfoPMw5qI",
+    "embeddable": true,
+    "youtube": true,
+    "sections": []
+  },
+  {
+    "id": "yt-5jDpmwksGds",
+    "title": "Cloud",
+    "draft": false,
+    "categories": [
+      "3d"
+    ],
+    "kind": "film",
+    "label": "3D Animation · YouTube",
+    "year": "",
+    "published": "",
+    "text": "",
+    "cover": "https://i.ytimg.com/vi/5jDpmwksGds/maxresdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=5jDpmwksGds",
+    "url": "https://www.youtube.com/watch?v=5jDpmwksGds",
+    "embeddable": true,
+    "youtube": true,
+    "sections": []
+  },
+  {
+    "id": "yt-GQ00As82JS4",
+    "title": "Untitled 2024",
+    "draft": false,
+    "categories": [
+      "3d"
+    ],
+    "kind": "film",
+    "label": "3D Animation · YouTube",
+    "year": "",
+    "published": "",
+    "text": "",
+    "cover": "https://i.ytimg.com/vi/GQ00As82JS4/maxresdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=GQ00As82JS4",
+    "url": "https://www.youtube.com/watch?v=GQ00As82JS4",
+    "embeddable": true,
+    "youtube": true,
+    "sections": []
+  },
+  {
+    "id": "yt-FKc6r571F4s",
+    "title": "Time Travel",
+    "draft": false,
+    "categories": [
+      "3d"
+    ],
+    "kind": "film",
+    "label": "3D Animation · YouTube",
+    "year": "",
+    "published": "",
+    "text": "",
+    "cover": "https://i.ytimg.com/vi/FKc6r571F4s/maxresdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=FKc6r571F4s",
+    "url": "https://www.youtube.com/watch?v=FKc6r571F4s",
+    "embeddable": true,
+    "youtube": true,
+    "sections": []
+  },
+  {
+    "id": "yt-exXjI37NXSs",
+    "title": "Message",
+    "draft": false,
+    "categories": [
+      "3d"
+    ],
+    "kind": "film",
+    "label": "3D Animation · YouTube",
+    "year": "",
+    "published": "",
+    "text": "",
+    "cover": "https://i.ytimg.com/vi/exXjI37NXSs/maxresdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=exXjI37NXSs",
+    "url": "https://www.youtube.com/watch?v=exXjI37NXSs",
+    "embeddable": true,
+    "youtube": true,
+    "sections": []
+  },
+  {
+    "id": "yt-KTjuE7mXFjM",
+    "title": "Re:",
+    "draft": false,
+    "categories": [
+      "3d"
+    ],
+    "kind": "film",
+    "label": "3D Animation · YouTube",
+    "year": "",
+    "published": "",
+    "text": "",
+    "cover": "https://i.ytimg.com/vi/KTjuE7mXFjM/maxresdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=KTjuE7mXFjM",
+    "url": "https://www.youtube.com/watch?v=KTjuE7mXFjM",
+    "embeddable": true,
+    "youtube": true,
+    "sections": []
+  },
+  {
+    "id": "yt-zsD_GhysOOg",
+    "title": "Rose &",
+    "draft": false,
+    "categories": [
+      "3d"
+    ],
+    "kind": "film",
+    "label": "3D Animation · YouTube",
+    "year": "",
+    "published": "",
+    "text": "",
+    "cover": "https://i.ytimg.com/vi/zsD_GhysOOg/maxresdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=zsD_GhysOOg",
+    "url": "https://www.youtube.com/watch?v=zsD_GhysOOg",
+    "embeddable": true,
+    "youtube": true,
+    "sections": []
+  },
+  {
+    "id": "yt-tjipVDzTxuo",
+    "title": "Heaven",
+    "draft": false,
+    "categories": [
+      "3d"
+    ],
+    "kind": "film",
+    "label": "3D Animation · YouTube",
+    "year": "",
+    "published": "",
+    "text": "",
+    "cover": "https://i.ytimg.com/vi/tjipVDzTxuo/maxresdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=tjipVDzTxuo",
+    "url": "https://www.youtube.com/watch?v=tjipVDzTxuo",
+    "embeddable": true,
+    "youtube": true,
+    "sections": []
+  },
+  {
+    "id": "yt-NNLRkoF-db8",
+    "title": "Merry Christmas",
+    "draft": false,
+    "categories": [
+      "3d"
+    ],
+    "kind": "film",
+    "label": "3D Animation · YouTube",
+    "year": "",
+    "published": "",
+    "text": "",
+    "cover": "https://i.ytimg.com/vi/NNLRkoF-db8/maxresdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=NNLRkoF-db8",
+    "url": "https://www.youtube.com/watch?v=NNLRkoF-db8",
+    "embeddable": true,
+    "youtube": true,
+    "sections": []
+  },
+  {
+    "id": "yt-U3cmu4SspdY",
+    "title": "Slime.exe",
+    "draft": false,
+    "categories": [
+      "3d"
+    ],
+    "kind": "film",
+    "label": "3D Animation · YouTube",
+    "year": "",
+    "published": "",
+    "text": "",
+    "cover": "https://i.ytimg.com/vi/U3cmu4SspdY/maxresdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=U3cmu4SspdY",
+    "url": "https://www.youtube.com/watch?v=U3cmu4SspdY",
+    "embeddable": true,
+    "youtube": true,
+    "sections": []
+  },
+  {
+    "id": "yt-ogyjrovqMYA",
+    "title": "Pay To Win",
+    "categories": [
+      "3d"
+    ],
+    "kind": "film",
+    "label": "3D Animation · YouTube",
+    "year": "",
+    "duration": "약 3분",
+    "tools": "Blender, Premiere Pro",
+    "text": "점차 Pay to Win의 방식으로 변해가는 사회를 주제로 제작한 3D 영상 프로젝트입니다.",
+    "sections": [
+      {
+        "title": "Selected frames",
+        "text": "영상의 주요 장면을 기록하는 공간입니다.",
+        "images": []
+      },
+      {
+        "title": "Behind the scenes",
+        "text": "스토리보드, 모델링, 조명과 렌더링 과정을 기록하는 공간입니다.",
+        "images": []
+      }
+    ],
+    "cover": "https://i.ytimg.com/vi/ogyjrovqMYA/maxresdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=ogyjrovqMYA",
+    "url": "https://www.youtube.com/watch?v=ogyjrovqMYA",
+    "preview": "",
+    "collection": "archive",
+    "mock": "film",
+    "draft": false,
+    "published": "",
+    "embeddable": true,
+    "youtube": true
+  }
+]
