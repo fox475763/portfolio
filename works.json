@@ -12,7 +12,13 @@
     "url": "https://www.youtube.com/watch?v=r7bIG0cS1HY",
     "video": "https://www.youtube.com/watch?v=r7bIG0cS1HY",
     "cover": "https://i.ytimg.com/vi/r7bIG0cS1HY/maxresdefault.jpg",
-    "sections": [],
+    "sections": [
+      {
+        "title": "Music - Circles by 8bite",
+        "text": "Used with permission",
+        "images": []
+      }
+    ],
     "draft": false,
     "collection": "archive",
     "descriptionImageCaptions": [
