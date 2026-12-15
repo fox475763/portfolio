@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const albums=["3d","film","web","popup"];
-const names={"3d":"3D Animation",film:"Film & Video",web:"Website",popup:"Pop-up Contents",other:"기타"};
+const names={"3d":"3D Animation",film:"Film & Video",web:"Website",popup:"Contents",other:"기타"};
 const rawUrl="https://raw.githubusercontent.com/fox475763/portfolio/main/works.json";
 let works=[],original=[],base="",current=null,dirty=false,changed=false,loaded=false,source="site";
 function youtubeId(value){
