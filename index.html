@@ -337,8 +337,16 @@ html.native-mobile::-webkit-scrollbar{display:initial}
 .native-mobile .about-fields li{min-width:0;overflow-wrap:anywhere}
 @media(max-width:370px){.native-mobile .work-stage{padding-inline:16px;gap:8px}.native-mobile .work-current h2{font-size:23px}.native-mobile .mobile-work-controls{gap:5px}.native-mobile .mobile-work-controls button{width:40px;height:40px}.native-mobile .work-indicators{gap:5px}.native-mobile .work-indicators button{min-width:30px}}
 @media(max-height:520px) and (orientation:landscape){.native-mobile .album-stage{--dock-w:clamp(100px,32svh,155px)}.native-mobile .work-stage{grid-template-rows:auto minmax(90px,1fr) auto}.native-mobile .work-current .open-album{min-height:36px}.native-mobile .work-info{min-height:0}}
+
+/* V0.21.2 — compact touch carousel: leave room for neighboring covers and allow vertical gestures. */
+.native-mobile .work-stage{--mobile-stage-h:max(550px,100svh)}
+.native-mobile .work-rail{touch-action:pan-y pinch-zoom;overflow-anchor:none}
+.native-mobile .work-card{touch-action:pan-y pinch-zoom}
+.native-mobile .dock-zone{overflow-anchor:none}
+.native-mobile .work-indicators button{touch-action:pan-x pan-y pinch-zoom}
+@media(max-height:520px) and (orientation:landscape){.native-mobile .work-stage{--mobile-stage-h:max(390px,100svh)}}
 </style><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+KR:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'" rel="stylesheet"/>
-<meta content="0.21.1" name="archive-version"/></head><body><a class="manage-works-link" href="./admin.html" target="_blank" rel="noopener noreferrer">Manage works ↗</a><header class="shell-header"><a class="identity" href="#home">MINSEOK CHAE<span> / Personal archive</span></a><div class="header-right"><a class="text-button" href="#index">Index</a><a class="text-button" href="#about">About</a></div></header>
+<meta content="0.21.2" name="archive-version"/></head><body><a class="manage-works-link" href="./admin.html" target="_blank" rel="noopener noreferrer">Manage works ↗</a><header class="shell-header"><a class="identity" href="#home">MINSEOK CHAE<span> / Personal archive</span></a><div class="header-right"><a class="text-button" href="#index">Index</a><a class="text-button" href="#about">About</a></div></header>
 <main>
 <div id="home-page">
 <section aria-labelledby="intro-title" class="intro" id="intro"><div class="intro-inner"><span class="intro-kicker">A personal archive by Minseok Chae</span><h1 id="intro-title">Things I've made.</h1><p class="intro-en">A collection of my work, ideas, and experiments.</p><p class="intro-ko">만들어온 작업과 생각, 그리고 다양한 시도들을 기록합니다.</p><a class="intro-link" href="#albums">Explore the archive <span aria-hidden="true">↓</span></a></div></section>
@@ -469,18 +477,20 @@ const dx=(x+st.spread).toFixed(2)+'px',alpha=Math.min(1,Math.max(0,(N/2-Math.abs
 if(moving&&!rm)dockRAF=requestAnimationFrame(paintDock);else if(!drag&&Math.abs(phase)>N*100){phase=targetPhase=wrap(phase,N)}}
 function getBounds(){zoneBounds=zone.getBoundingClientRect();return zoneBounds}
 function inCardZone(e){const bounds=zoneBounds||getBounds();const y=e.clientY-bounds.top;return nativeMobile?y>=0&&y<Math.min(bounds.height,cardW*1.35+24):y>bounds.height*.08&&y<bounds.height*.67}
-zone.addEventListener('pointerenter',getBounds);zone.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(nativeMobile&&!drag.moved&&Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.15){drag=null;return}if(!drag.moved&&Math.abs(dx)>(nativeMobile?10:7)&&Math.abs(dx)>Math.abs(dy)*(nativeMobile?1.15:1)){drag.moved=true;try{zone.setPointerCapture(e.pointerId)}catch{};zone.classList.add('dragging');hoverX=null}if(drag.moved){const now=performance.now();const dt=now-drag.lastTime;if(dt>0)drag.velocity=.72*drag.velocity+.28*(e.clientX-drag.lastX)/dt;drag.lastX=e.clientX;drag.lastTime=now;targetPhase=drag.phase-dx/step;wakeDock();return}}if(e.pointerType==='mouse'&&!nativeMobile){const bounds=zoneBounds||getBounds();hoverX=inCardZone(e)?e.clientX-bounds.left-zoneW/2:null;wakeDock()}});
-zone.addEventListener('pointerleave',()=>{hoverX=null;wakeDock()});zone.addEventListener('pointerdown',e=>{if(e.button!==0||e.isPrimary===false||!inCardZone(e))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,phase:phase,moved:false,lastX:e.clientX,lastTime:performance.now(),velocity:0};targetPhase=phase;wakeDock()});function endDrag(e){if(!drag||drag.id!==e.pointerId)return;if(drag.moved){suppressUntil=performance.now()+250;const momentum=performance.now()-drag.lastTime<100?Math.max(-.85,Math.min(.85,-drag.velocity*140/step)):0;const offset=nativeMobile?0:.5;targetPhase=Math.round(targetPhase+momentum-offset)+offset;zone.classList.remove('dragging')}drag=null;wakeDock()}zone.addEventListener('pointerup',endDrag);zone.addEventListener('pointercancel',endDrag);zone.addEventListener('lostpointercapture',endDrag);addEventListener('pointerup',endDrag);
+zone.addEventListener('pointerenter',getBounds);zone.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(nativeMobile&&!drag.moved&&Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.15){drag=null;return}if(!drag.moved&&Math.abs(dx)>(nativeMobile?10:7)&&Math.abs(dx)>Math.abs(dy)*(nativeMobile?1.15:1)){if(nativeMobile){drag.phase=phase;targetPhase=phase;phaseV=0}drag.moved=true;try{zone.setPointerCapture(e.pointerId)}catch{};zone.classList.add('dragging');hoverX=null}if(drag.moved){const now=performance.now();const dt=now-drag.lastTime;if(dt>0)drag.velocity=.72*drag.velocity+.28*(e.clientX-drag.lastX)/dt;drag.lastX=e.clientX;drag.lastTime=now;targetPhase=drag.phase-dx/step;wakeDock();return}}if(e.pointerType==='mouse'&&!nativeMobile){const bounds=zoneBounds||getBounds();hoverX=inCardZone(e)?e.clientX-bounds.left-zoneW/2:null;wakeDock()}});
+zone.addEventListener('pointerleave',()=>{hoverX=null;wakeDock()});zone.addEventListener('pointerdown',e=>{if(e.button!==0||e.isPrimary===false||!inCardZone(e))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,phase:phase,moved:false,lastX:e.clientX,lastTime:performance.now(),velocity:0};if(!nativeMobile)targetPhase=phase;wakeDock()});function endDrag(e){if(!drag||drag.id!==e.pointerId)return;if(drag.moved){suppressUntil=performance.now()+250;const momentum=e.type!=='pointercancel'&&performance.now()-drag.lastTime<100?Math.max(-.85,Math.min(.85,-drag.velocity*140/step)):0;const offset=nativeMobile?0:.5;targetPhase=Math.round(targetPhase+momentum-offset)+offset;zone.classList.remove('dragging')}drag=null;wakeDock()}zone.addEventListener('pointerup',endDrag);zone.addEventListener('pointercancel',endDrag);zone.addEventListener('lostpointercapture',endDrag);addEventListener('pointerup',endDrag);
 $('#dock-prev').onclick=()=>{targetPhase=Math.round(targetPhase)-1;hoverX=null;focusIndex=-1;wakeDock()};$('#dock-next').onclick=()=>{targetPhase=Math.round(targetPhase)+1;hoverX=null;focusIndex=-1;wakeDock()};
 function wheelPixels(e,v){return v*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)}
 function snapHome(to){homeSnapUntil=performance.now()+720;window.scrollTo({top:to,behavior:reduced.matches?'instant':'smooth'})}
 addEventListener('wheel',e=>{if(nativeMobile||e.ctrlKey||e.metaKey||e.defaultPrevented||home.hidden)return;const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY),d=wheelPixels(e,horizontal?e.deltaX:e.deltaY),now=performance.now();if(!d)return;const atDock=scrollY>=albumSection.offsetTop-12;if(!horizontal&&!e.shiftKey&&now<homeSnapUntil){e.preventDefault();return}if(!atDock&&!horizontal&&!e.shiftKey&&d>3){e.preventDefault();snapHome(albumSection.offsetTop);return}const onDock=zone.contains(e.target)&&inCardZone(e);if(atDock&&!horizontal&&!e.shiftKey&&!onDock&&d<-3){e.preventDefault();snapHome(0);return}if(atDock&&(onDock||horizontal||e.shiftKey)){e.preventDefault();if(now-wheelTime>160)wheelAccum=0;wheelTime=now;wheelAccum+=d;if(Math.abs(wheelAccum)>=14&&now-lastDockStep>180){targetPhase+=Math.sign(wheelAccum);lastDockStep=now;wheelAccum=0;hoverX=null;wakeDock()}}},{passive:false});
 addEventListener('scroll',()=>{zoneBounds=null},{passive:true});addEventListener('resize',measureDock);if(typeof ResizeObserver==='function')new ResizeObserver(measureDock).observe(zone);if(typeof IntersectionObserver==='function'){new IntersectionObserver(entries=>{dockVisible=entries[0].isIntersecting;if(dockVisible){measureDock();wakeDock()}else if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}},{threshold:.05}).observe(stage)}else dockVisible=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeDock()});
-let currentWorks=[],workCards=[],workNav=[],workIndex=-1,workRAF=0,workSpacing=300,workStep=0,workStart=0,workPosition=0,workLast=0,workV=0;const workScroll=$('#work-scroll'),workStage=$('#work-stage');const albumPositions=new Map();let currentAlbum=null;
+let currentWorks=[],workCards=[],workNav=[],workIndex=-1,workRAF=0,workSpacing=300,workStep=0,workStart=0,workLayoutWidth=0,workPosition=0,workLast=0,workV=0;const workScroll=$('#work-scroll'),workStage=$('#work-stage');const albumPositions=new Map();let currentAlbum=null;
 function measureWorks(){
   if(activeRoute!=='album')return;
-  const height=workStage.clientHeight,viewport=document.documentElement.clientHeight||innerHeight;
-  if(!height||!viewport)return;
+  const height=workStage.clientHeight,viewport=document.documentElement.clientHeight||innerHeight,width=workStage.clientWidth;
+  if(!height||!viewport||!width)return;
+  const keepIndex=nativeMobile&&workIndex>=0&&workLayoutWidth>0&&Math.abs(width-workLayoutWidth)>2?workIndex:-1;
+  workLayoutWidth=width;
   workStart=nativeMobile?Math.max(0,height-viewport):0;
   workStage.style.setProperty('--mobile-stick-top',(-workStart)+'px');
   workStep=nativeMobile?Math.max(140,Math.min(260,height*.32)):Math.max(125,height*.32);
@@ -489,12 +499,13 @@ function measureWorks(){
   if(nativeMobile){
     const rail=$('#work-rail'),railHeight=rail.clientHeight;
     if(railHeight>0&&rail.clientWidth>0){
-      const limit=Math.floor(Math.min(rail.clientWidth*.9,railHeight*16/9));
+      const limit=Math.floor(Math.min(rail.clientWidth*.9,railHeight*.79*16/9));
       const size=Math.max(1,limit)+'px';
       if(rail.style.getPropertyValue('--mobile-fit-width')!==size)rail.style.setProperty('--mobile-fit-width',size);
     }
   }
-  workSpacing=workCards.length?workCards[0].offsetHeight*(nativeMobile?.84:.86)+(nativeMobile?20:32):300;
+  workSpacing=workCards.length?(nativeMobile?workCards[0].offsetHeight*.78+Math.max(6,Math.min(14,$('#work-rail').clientHeight*.035)):workCards[0].offsetHeight*.86+32):300;
+  if(keepIndex>=0){const index=Math.max(0,Math.min(currentWorks.length-1,keepIndex));workPosition=index;workV=0;window.scrollTo({top:workStart+index*workStep,behavior:'instant'})}
   wakeWorks()
 }
 function gotoWork(i){if(!currentWorks.length)return;window.scrollTo({top:workStart+workStep*Math.max(0,Math.min(currentWorks.length-1,i)),behavior:reduced.matches?'instant':'smooth'})}
