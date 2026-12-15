@@ -168,18 +168,7 @@
     "duration": "약 3분",
     "tools": "Blender, Premiere Pro",
     "text": "점차 Pay to Win의 방식으로 변해가는 사회를 주제로 제작한 3D 영상 프로젝트입니다.",
-    "sections": [
-      {
-        "title": "Selected frames",
-        "text": "영상의 주요 장면을 기록하는 공간입니다.",
-        "images": []
-      },
-      {
-        "title": "Behind the scenes",
-        "text": "스토리보드, 모델링, 조명과 렌더링 과정을 기록하는 공간입니다.",
-        "images": []
-      }
-    ],
+    "sections": [],
     "cover": "https://i.ytimg.com/vi/ogyjrovqMYA/maxresdefault.jpg",
     "video": "https://www.youtube.com/watch?v=ogyjrovqMYA",
     "url": "https://www.youtube.com/watch?v=ogyjrovqMYA",
@@ -189,7 +178,9 @@
     "draft": false,
     "published": "",
     "embeddable": true,
-    "youtube": true
+    "youtube": true,
+    "descriptionImageCaptions": [],
+    "coverSource": "YouTube thumbnail"
   },
   {
     "id": "yt-U3cmu4SspdY",
@@ -398,7 +389,10 @@
     "url": "https://www.youtube.com/watch?v=tKapJgOTuvA",
     "embeddable": true,
     "youtube": true,
-    "sections": []
+    "sections": [],
+    "descriptionImageCaptions": [],
+    "tools": "",
+    "coverSource": "YouTube thumbnail"
   },
   {
     "id": "080aba57-c501-4e15-a5c7-ca07963c6959",
