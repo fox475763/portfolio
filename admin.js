@@ -121,11 +121,63 @@ function renderSections(){
     const titleLabel=document.createElement("label");titleLabel.textContent="소제목";const title=document.createElement("input");title.maxLength=200;title.value=section.title||"";title.oninput=()=>{section.title=title.value;dirty=true;};titleLabel.append(title);
     const textLabel=document.createElement("label");textLabel.textContent="섹션 설명";const area=document.createElement("textarea");area.maxLength=30000;area.value=section.text||"";area.oninput=()=>{section.text=area.value;dirty=true;};textLabel.append(area);
     card.append(controls,titleLabel,textLabel);
-    const images=Array.isArray(section.images)?section.images:[];
-    if(images.length){const gallery=document.createElement("div");gallery.className="description-images";
-      if(!Array.isArray(section.imageCaptions))section.imageCaptions=[];
-      images.forEach((url,k)=>{const item=document.createElement("div");item.className="description-photo";const im=document.createElement("img");im.src=safeImage(url)||"";im.alt="섹션 사진 "+(k+1);im.loading="lazy";const caption=document.createElement("textarea");caption.className="photo-caption";caption.maxLength=2000;caption.placeholder="사진 설명 (선택)";caption.value=section.imageCaptions[k]||"";caption.oninput=()=>{section.imageCaptions[k]=caption.value;dirty=true;};item.append(im,caption);gallery.append(item);});card.append(gallery);
+    const photoEditor=document.createElement("div");photoEditor.className="section-photo-editor";
+    const photoHeading=document.createElement("div");photoHeading.className="image-editor-heading";
+    const strong=document.createElement("strong");strong.textContent="이 섹션의 사진";
+    const count=document.createElement("span");photoHeading.append(strong,count);
+    const fileLabel=document.createElement("label");fileLabel.textContent="사진 첨부 (여러 장 선택 가능)";
+    const fileInput=document.createElement("input");fileInput.type="file";fileInput.accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";fileInput.multiple=true;fileInput.setAttribute("aria-label","섹션 "+(i+1)+" 사진 첨부");fileLabel.append(fileInput);
+    const urlRow=document.createElement("div");urlRow.className="image-url-row";
+    const urlInput=document.createElement("input");urlInput.type="text";urlInput.inputMode="url";urlInput.placeholder="https://… (이미지 주소로 추가)";urlInput.setAttribute("aria-label","섹션 "+(i+1)+" 이미지 주소");
+    const urlAdd=document.createElement("button");urlAdd.type="button";urlAdd.textContent="추가";urlRow.append(urlInput,urlAdd);
+    const gallery=document.createElement("div");gallery.className="description-images";
+    const message=document.createElement("p");message.className="hint section-image-status";message.setAttribute("role","status");message.setAttribute("aria-live","polite");message.textContent="이곳에 첨부한 사진은 해당 섹션의 설명 아래에만 표시됩니다.";
+    function say(text,error=false){message.textContent=text;message.classList.toggle("error",error);}
+    function getImages(){return Array.isArray(section.images)?section.images:[];}
+    function getCaptions(){const old=Array.isArray(section.imageCaptions)?section.imageCaptions:[];return getImages().map((_,k)=>typeof old[k]==="string"?old[k]:"");}
+    function setImages(images,captions){section.images=images;section.imageCaptions=captions;dirty=true;}
+    function addImage(value){
+      const images=[...getImages(),value],captions=[...getCaptions(),""];
+      const updated={...current,sections:current.sections.map(item=>item===section?{...section,images,imageCaptions:captions}:item)};
+      const next=works.some(w=>w.id===updated.id)?works.map(w=>w.id===updated.id?updated:w):[...works,updated];
+      if(catalogBytes(next)>MAX_CATALOG_BYTES)throw Error("전체 작품 데이터가 20MiB를 초과합니다. 사진 수를 줄이거나 이미지 주소를 사용하세요.");
+      setImages(images,captions);
     }
+    function drawGallery(){
+      gallery.replaceChildren();const images=getImages(),captions=getCaptions();count.textContent=images.length+"장";
+      images.forEach((url,k)=>{
+        const item=document.createElement("div");item.className="description-photo";
+        const im=document.createElement("img");im.src=safeImage(url)||"";im.alt="섹션 사진 "+(k+1);im.loading="lazy";im.decoding="async";
+        const caption=document.createElement("textarea");caption.className="photo-caption";caption.maxLength=2000;caption.placeholder="사진 설명 (선택)";caption.setAttribute("aria-label","섹션 "+(i+1)+" 사진 "+(k+1)+" 설명");caption.value=captions[k];
+        caption.oninput=()=>{const next=getCaptions();next[k]=caption.value;section.imageCaptions=next;dirty=true;};
+        const actions=document.createElement("div");actions.className="description-photo-controls";
+        function action(label,aria,fn,disabled=false){const b=document.createElement("button");b.type="button";b.textContent=label;b.setAttribute("aria-label",aria);b.disabled=disabled||imageBusy;b.onclick=()=>{if(imageBusy)return;const next=getImages().slice(),notes=getCaptions();fn(next,notes);setImages(next,notes);drawGallery();};actions.append(b);}
+        action("←","사진 앞으로 이동",(a,c)=>{[a[k-1],a[k]]=[a[k],a[k-1]];[c[k-1],c[k]]=[c[k],c[k-1]];},k===0);
+        action("→","사진 뒤로 이동",(a,c)=>{[a[k+1],a[k]]=[a[k],a[k+1]];[c[k+1],c[k]]=[c[k],c[k+1]];},k===images.length-1);
+        action("삭제","사진 삭제",(a,c)=>{a.splice(k,1);c.splice(k,1);});
+        item.append(im,caption,actions);gallery.append(item);
+      });
+    }
+    fileInput.addEventListener("change",async()=>{
+      const files=Array.from(fileInput.files||[]);if(!files.length||!current||imageBusy)return;
+      const owner=current,errors=[];let added=0;imageBusy=true;
+      const states=Array.from(document.querySelectorAll("#workspace button,#workspace input,#workspace textarea,#workspace select,#copy,#download")).map(el=>[el,el.disabled]);
+      for(const [el] of states)el.disabled=true;
+      try{
+        for(const file of files){
+          say("사진 최적화 중… "+(added+errors.length+1)+" / "+files.length);
+          try{const value=await optimizePhoto(file);if(current!==owner||!owner.sections.includes(section))throw Error("편집 중인 섹션이 변경되었습니다.");addImage(value);added++;}catch(e){errors.push(file.name+": "+e.message);}
+        }
+      }finally{
+        imageBusy=false;for(const [el,disabled] of states)el.disabled=disabled;
+        fileInput.value="";drawGallery();say(added+"장 첨부 완료."+(errors.length?"\n"+errors.join("\n"):" 작품 수정 적용 후 GitHub에 저장하세요."),!!errors.length);
+      }
+    });
+    urlAdd.onclick=()=>{
+      if(imageBusy||!current)return;
+      try{const value=urlInput.value.trim();if(!value)throw Error("이미지 주소를 입력하세요.");addImage(webLink(value,true));urlInput.value="";drawGallery();say("이미지 주소를 추가했습니다.");}catch(e){say(e.message,true);}
+    };
+    photoEditor.append(photoHeading,fileLabel,urlRow,gallery,message);card.append(photoEditor);drawGallery();
     root.append(card);
   });
 }
@@ -140,7 +192,7 @@ async function getCatalog(url){
 }
 async function latest(){return getCatalog(rawUrl+"?t="+Date.now());}
 function serialize(){return JSON.stringify(works,null,2)+"\n";}
-function canLeave(){return !dirty||confirm("현재 작품의 적용하지 않은 수정 사항을 취소할까요?");}
+function canLeave(){return !imageBusy&&(!dirty||confirm("현재 작품의 적용하지 않은 수정 사항을 취소할까요?"));}
 function draw(){
   const list=$("list"),f=$("filter").value;list.replaceChildren();
   const rows=works.filter(p=>!f||(f==="other"?category(p)==="other":p.categories.includes(f)));
@@ -192,7 +244,7 @@ $("filter").onchange=draw;$("add").onclick=()=>{if(canLeave())select(null);};
 $("reload").onclick=()=>{if((dirty||changed)&&!confirm("편집 목록을 버리고 최신 작품을 다시 불러올까요?"))return;refresh();};
 $("editor").addEventListener("input",()=>{dirty=true;});
 $("video-link").addEventListener("input",showPreview);$("cover-link").addEventListener("input",showPreview);
-addEventListener("beforeunload",e=>{if(dirty||changed){e.preventDefault();e.returnValue="";}});
+addEventListener("beforeunload",e=>{if(dirty||changed||imageBusy){e.preventDefault();e.returnValue="";}});
 function webLink(v,image=false){
   if(!v||(!image&&v==="ilsan-v113.html"))return v;
   try{const u=new URL(v);if((image?u.protocol==="https:":["https:","http:"].includes(u.protocol))&&!u.username&&!u.password)return u.href;}catch{}
