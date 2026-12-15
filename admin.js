@@ -47,7 +47,9 @@ async function refresh(){
   projects=result.projects;revision=result.revision;const existing=projects.find(p=>p.id===current?.id);if(existing)select(existing);else{current=null;$("editor").hidden=true;$("editor-title").textContent="작품 선택";draw();}
 }
 $("login-form").onsubmit=async e=>{
-  e.preventDefault();token=$("token").value.trim();$("login-status").textContent="연결 중…";
+  e.preventDefault();$("login-status").textContent="연결 중…";
+  if(location.protocol!=="https:"||location.hostname.endsWith(".github.io")){$("login-status").textContent="Cloudflare Pages의 HTTPS 관리자 주소에서 로그인하세요. GitHub Pages에서는 인증 토큰을 전송하지 않습니다.";return;}
+  token=$("token").value.trim();
   try{await refresh();$("login").hidden=true;$("workspace").hidden=false;$("logout").hidden=false;$("token").value="";$("login-status").textContent="";}
   catch(err){token="";$("login-status").textContent=err.message;}
 };
