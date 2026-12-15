@@ -24,6 +24,81 @@ function safeImage(value){
   if(/^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(value))return value;
   try{const u=new URL(value,location.href);return ["https:","http:"].includes(u.protocol)?u.href:"";}catch{return "";}
 }
+
+const MAX_CATALOG_BYTES=20*1024*1024,MAX_CLIPBOARD_BYTES=750*1024,MAX_PHOTO_BYTES=300*1024;
+let imageBusy=false;
+function imageMessage(message,error=false){$("image-status").textContent=message;$("image-status").classList.toggle("error",error);}
+function photoList(){return Array.isArray(current?.descriptionImages)?current.descriptionImages:[];}
+function renderPhotos(){
+  const root=$("description-images"),photos=photoList();root.replaceChildren();$("image-count").textContent=photos.length+"장";
+  photos.forEach((value,i)=>{
+    const card=document.createElement("div");card.className="description-photo";
+    const img=document.createElement("img");img.alt="설명 사진 "+(i+1);img.loading="lazy";img.decoding="async";img.src=safeImage(value)||"";
+    const controls=document.createElement("div");controls.className="description-photo-controls";
+    function control(label,aria,action,disabled=false){const b=document.createElement("button");b.type="button";b.textContent=label;b.setAttribute("aria-label",aria);b.disabled=disabled||imageBusy;b.onclick=()=>{if(!imageBusy&&current){action();dirty=true;renderPhotos();}};controls.append(b);}
+    control("←","사진 "+(i+1)+" 앞으로",()=>{[photos[i-1],photos[i]]=[photos[i],photos[i-1]];},i===0);
+    control("→","사진 "+(i+1)+" 뒤로",()=>{[photos[i+1],photos[i]]=[photos[i],photos[i+1]];},i===photos.length-1);
+    control("삭제","사진 "+(i+1)+" 삭제",()=>photos.splice(i,1));
+    card.append(img,controls);root.append(card);
+  });
+}
+function catalogBytes(list){return new Blob([JSON.stringify(list,null,2)+"\n"]).size;}
+function withPhotos(photos){
+  const p={...current,descriptionImages:photos};
+  return works.some(w=>w.id===p.id)?works.map(w=>w.id===p.id?p:w):[...works,p];
+}
+function appendPhoto(value){
+  if(!current)return;
+  const photos=[...photoList(),value];
+  if(catalogBytes(withPhotos(photos))>MAX_CATALOG_BYTES)throw Error("작품 데이터가 20MiB를 초과합니다. 사진 수를 줄이거나 이미지 주소로 추가해 주세요.");
+  current.descriptionImages=photos;dirty=true;
+}
+function dataURL(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error("사진 읽기 실패"));reader.readAsDataURL(blob);});}
+async function optimizePhoto(file){
+  if(!/^(image\/jpeg|image\/png|image\/webp)$/.test(file.type)&&!(file.type===""&&/\.(jpe?g|png|webp)$/i.test(file.name)))throw Error("JPG, PNG, WebP 파일만 첨부할 수 있습니다.");
+  if(!file.size||file.size>30*1024*1024)throw Error("사진 한 장은 30MiB 이하로 선택하세요.");
+  const objectURL=URL.createObjectURL(file),img=new Image();
+  try{
+    await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error("사진을 열 수 없습니다."));img.src=objectURL;});
+    if(!img.naturalWidth||!img.naturalHeight)throw Error("올바르지 않은 사진입니다.");
+    const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+    if(!ctx)throw Error("브라우저에서 사진 최적화를 지원하지 않습니다.");
+    let scale=Math.min(1,1920/Math.max(img.naturalWidth,img.naturalHeight));
+    for(let step=0;step<7;step++){
+      canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      for(const quality of [.88,.78,.68,.58]){
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));
+        if(blob&&blob.size<=MAX_PHOTO_BYTES)return await dataURL(blob);
+      }
+      scale*=.8;
+    }
+    throw Error("사진을 충분히 압축하지 못했습니다. 크기를 줄인 후 다시 첨부해 주세요.");
+  }finally{URL.revokeObjectURL(objectURL);}
+}
+$("description-files").addEventListener("change",async()=>{
+  const input=$("description-files"),files=Array.from(input.files||[]);if(!files.length||!current||imageBusy)return;
+  const originalCurrent=current,errors=[];let added=0;imageBusy=true;
+  const states=Array.from(document.querySelectorAll("#workspace button,#workspace input,#workspace textarea,#workspace select,#copy,#download")).map(el=>[el,el.disabled]);
+  for(const [el] of states)el.disabled=true;
+  try{
+    for(const file of files){
+      imageMessage("사진 최적화 중… "+(added+errors.length+1)+" / "+files.length);
+      try{const value=await optimizePhoto(file);if(current!==originalCurrent)throw Error("작품 선택이 변경되었습니다.");appendPhoto(value);added++;}catch(e){errors.push(file.name+": "+e.message);}
+    }
+  }finally{
+    imageBusy=false;for(const [el,disabled] of states)el.disabled=disabled;
+    input.value="";renderPhotos();imageMessage(added+"장 첨부 완료."+(errors.length?"\n"+errors.join("\n"):" 작품 수정 적용 후 GitHub에 저장하세요."),!!errors.length);
+  }
+});
+$("description-image-add").onclick=()=>{
+  if(!current||imageBusy)return;
+  try{
+    const value=$("description-image-url").value.trim();
+    if(!value)throw Error("이미지 주소를 입력하세요.");
+    appendPhoto(webLink(value,true));$("description-image-url").value="";renderPhotos();imageMessage("이미지 주소를 추가했습니다.");
+  }catch(e){imageMessage(e.message,true);}
+};
+
 function validCatalog(data){
   return Array.isArray(data)&&new Set(data.map(p=>p?.id)).size===data.length&&data.every(p=>p&&typeof p.id==="string"&&typeof p.title==="string"&&Array.isArray(p.categories)&&p.categories.every(c=>typeof c==="string")&&(!p.video||youtubeId(p.video)));
 }
@@ -62,7 +137,7 @@ function select(p){
   $("video-link").value=current.video||"";$("link").value=youtubeId(current.url)&&youtubeId(current.url)===youtubeId(current.video)?"":current.url||"";
   $("label").value=current.label||"";$("tools").value=current.tools||"";$("visibility").value=current.draft?"draft":"public";
   $("cover-link").value=/^https:\/\//i.test(current.cover||"")&&!standardThumb(current.cover)?current.cover:"";
-  dirty=false;showPreview();status("");draw();if(!p)$("title").focus();
+  dirty=false;showPreview();$("description-files").value="";$("description-image-url").value="";renderPhotos();imageMessage("첨부한 사진은 작품 상세 페이지의 설명 아래에 표시됩니다.");status("");draw();if(!p)$("title").focus();
 }
 function markChanged(){changed=JSON.stringify(works)!==base;$("output").hidden=true;notice(changed?"편집 목록에 반영되었습니다. 위의 작품 데이터 복사 버튼으로 GitHub에 저장하세요.":"현재 목록은 불러온 데이터와 같습니다.");}
 async function refresh(){
@@ -88,6 +163,7 @@ function webLink(v,image=false){
   throw Error(image?"썸네일은 https:// 이미지 주소를 입력하세요.":"웹사이트는 http:// 또는 https:// 주소를 입력하세요.");
 }
 function apply(){
+  if(imageBusy)return false;
   if(!current)return true;
   const p=structuredClone(current),oldAlbum=category(p),album=$("album").value,video=$("video-link").value.trim(),id=youtubeId(video),oldId=youtubeId(p.video),existing=works.some(x=>x.id===p.id);
   p.title=$("title").value.trim();p.text=$("description").value;p.year=$("year").value.trim();p.label=$("label").value.trim();p.tools=$("tools").value.trim();p.draft=$("visibility").value==="draft";
@@ -116,10 +192,10 @@ function apply(){
 }
 $("editor").onsubmit=e=>{e.preventDefault();apply();};
 $("remove").onclick=()=>{if(!current||!confirm("이 작품을 편집 목록에서 삭제할까요? YouTube 원본은 유지됩니다."))return;works=works.filter(p=>p.id!==current.id);current=null;dirty=false;$("editor").hidden=true;$("editor-title").textContent="작품 삭제됨";draw();markChanged();};
-function prepare(){return loaded&&(!dirty||apply());}
+function prepare(){return loaded&&!imageBusy&&(!dirty||apply());}
 $("copy").onclick=async()=>{
   if(!prepare())return;
-  const text=serialize();$("output").value=text;$("output").hidden=false;$("output").focus();$("output").select();
+  const text=serialize();if(new Blob([text]).size>MAX_CLIPBOARD_BYTES){notice("사진이 포함되어 파일이 커졌습니다. JSON 다운로드 후 GitHub 파일 업로드에서 works.json을 덮어쓰세요.");return;}$("output").value=text;$("output").hidden=false;$("output").focus();$("output").select();
   let copied=false;
   try{await navigator.clipboard.writeText(text);copied=true;}catch{try{copied=document.execCommand("copy");}catch{}}
   notice((copied?"복사 완료!":"선택된 데이터를 Ctrl+C로 복사하세요.")+" GitHub 편집 열기 → 편집기 안을 클릭 → Ctrl+A → Ctrl+V → Commit changes. 다른 곳에서 최신 파일을 수정했다면 먼저 목록을 다시 불러오세요.");
@@ -127,6 +203,6 @@ $("copy").onclick=async()=>{
 $("download").onclick=()=>{
   if(!prepare())return;
   const url=URL.createObjectURL(new Blob([serialize()],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="works.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  notice("works.json을 다운로드했습니다. GitHub에서 기존 works.json을 교체하거나 복사 방식으로 저장하세요.");
+  notice("works.json을 다운로드했습니다. GitHub 파일 업로드 열기 → 다운로드한 works.json 선택 → Commit changes로 저장하세요. 파일 이름이 works.json인지 확인하세요.");
 };
 refresh();
