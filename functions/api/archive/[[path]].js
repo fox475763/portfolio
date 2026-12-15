@@ -1,11 +1,8 @@
-// Personal Archive CMS — Cloudflare Pages Functions + private R2.
-// No credentials are stored in this repository.
-const MANIFEST = "archive/projects.json";
-const CHUNK = 16 * 1024 * 1024;
-const MAX_JSON = 4 * 1024 * 1024;
-const MAX_IMAGE = 10 * 1024 * 1024;
-const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-const mediaName = /^[a-f0-9-]{36}\.(mp4|jpg|png|webp)$/i;
+// Personal Archive V0.15 — YouTube-only CMS. D1 stores metadata, not video.
+const MAX_JSON=1500000;
+const MANIFEST="archive/projects.json";
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+const mediaName=/^[a-f0-9-]{36}\.(mp4|jpg|png|webp)$/i;
 const categories = new Set(["3d","film","web","popup","brand","interactive","experiments","ui"]);
 const kinds = new Set(["film","web","software","game","visual","experiment"]);
 class HttpError extends Error { constructor(status,message){super(message);this.status=status;} }
@@ -37,14 +34,16 @@ async function authorized(request,env){
   let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];
   if(diff!==0)fail(401,"Invalid administrator token.");
 }
-async function load(env,request){
-  const object=await env.ARCHIVE_MEDIA.get(MANIFEST);
-  if(object){const value=await object.json();return {projects:value.projects,revision:object.etag,updated:value.updated};}
-  const response=await env.ASSETS.fetch(new URL("/archive-seed.json",request.url));
-  if(!response.ok)fail(503,"Original archive data unavailable.");
-  const projects=await response.json();
-  if(!Array.isArray(projects))fail(503,"Invalid original archive.");
-  return {projects,revision:"seed",updated:null};
+function youtubeId(value){
+  if(typeof value!=="string")return "";
+  const m=/^https:\/\/(youtu\.be|www\.youtu\.be|youtube\.com|www\.youtube\.com|m\.youtube\.com|www\.youtube-nocookie\.com|youtube-nocookie\.com)(\/[^?#\s]*)(?:\?([^#\s]*))?(?:#[^\s]*)?$/i.exec(value.trim());
+  if(!m)return "";
+  const host=m[1].toLowerCase(),path=m[2],query=m[3]||"";
+  let id="";
+  if(host==="youtu.be"||host==="www.youtu.be")id=path.split("/")[1];
+  else if(path==="/watch")id=query.match(/(?:^|&)v=([\w-]{11})(?:&|$)/)?.[1];
+  else id=path.match(/^\/(?:embed|shorts|live)\/([\w-]{11})\/?$/)?.[1];
+  return /^[\w-]{11}$/.test(id||"")?id:"";
 }
 function validate(projects){
   if(!Array.isArray(projects)||projects.length>1000)fail(400,"Invalid project list.");
@@ -61,11 +60,12 @@ function validate(projects){
     if((p.text||"").length>30000||(p.year||"").length>40||(p.video||"").length>2048||(p.url||"").length>2048)fail(400,"Project information too long.");
     for(const k of ["url","video"]){if(p[k]&&/^[a-z][a-z0-9+.-]*:/i.test(p[k])&&!/^https?:\/\//i.test(p[k]))fail(400,"Invalid link.");}
     if(p.sections!==undefined&&(!Array.isArray(p.sections)||p.sections.length>100||p.sections.some(s=>!s||typeof s.title!=="string"||(s.text!==undefined&&typeof s.text!=="string")||(s.images!==undefined&&(!Array.isArray(s.images)||s.images.some(i=>typeof i!=="string"))))))fail(400,"Invalid project sections.");
-    if(p.mediaData)fail(400,"Embedded video data is not supported. Upload the original file instead.");
+    if(p.video&&!youtubeId(p.video))fail(400,"영상은 YouTube 링크만 등록할 수 있습니다.");
+    if(p.mediaData||p.mediaPath||p.localVideo)fail(400,"기존 MP4 작품은 YouTube 링크로 교체해 주세요.");
+    if(p.draft!==undefined&&typeof p.draft!=="boolean")fail(400,"Invalid visibility.");
   }
 }
 function keyOf(name){if(!mediaName.test(name)||!uuid.test(name.split(".")[0]))fail(400,"Invalid media ID.");return "media/"+name.toLowerCase();}
-function uploadId(url){const id=url.searchParams.get("uploadId");if(!id||id.length>2048)fail(400,"Invalid upload ID.");return id;}
 function mime(name){return name.endsWith(".mp4")?"video/mp4":name.endsWith(".jpg")?"image/jpeg":name.endsWith(".png")?"image/png":"image/webp";}
 function rangeOf(value,size){
   if(!value)return null;
@@ -91,72 +91,69 @@ async function serveMedia(request,bucket,name){
   if(range)headers.set("Content-Range","bytes "+range.offset+"-"+(range.offset+range.length-1)+"/"+head.size);
   return new Response(object.body,{status:range?206:200,headers});
 }
+
+const CREATE_CURRENT="CREATE TABLE IF NOT EXISTS archive_manifest (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL, revision TEXT NOT NULL, updated TEXT NOT NULL)";
+const CREATE_HISTORY="CREATE TABLE IF NOT EXISTS archive_history (revision TEXT PRIMARY KEY, payload TEXT NOT NULL, updated TEXT NOT NULL)";
+const CREATE_TRIGGER="CREATE TRIGGER IF NOT EXISTS archive_backup BEFORE UPDATE ON archive_manifest BEGIN INSERT OR IGNORE INTO archive_history (revision,payload,updated) VALUES (OLD.revision,OLD.payload,OLD.updated); END";
+async function init(db){
+  await db.batch([db.prepare(CREATE_CURRENT),db.prepare(CREATE_HISTORY),db.prepare(CREATE_TRIGGER)]);
+}
+async function load(env,request){
+  if(env.ARCHIVE_DB){
+    try{
+      const row=await env.ARCHIVE_DB.prepare("SELECT payload, revision, updated FROM archive_manifest WHERE id=1").first();
+      if(row){const projects=JSON.parse(row.payload);if(!Array.isArray(projects))fail(503,"Saved archive is invalid.");return {projects,revision:row.revision,updated:row.updated};}
+    }catch(e){if(!/no such table/i.test(String(e?.message||e)))throw e;}
+  }
+  if(env.ARCHIVE_MEDIA){
+    const old=await env.ARCHIVE_MEDIA.get(MANIFEST);
+    if(old){const data=await old.json();if(!Array.isArray(data.projects))fail(503,"Legacy archive is invalid.");return {projects:data.projects,revision:"legacy-"+old.etag,updated:data.updated||null};}
+  }
+  const response=await env.ASSETS.fetch(new URL("/archive-seed.json",request.url));
+  if(!response.ok)fail(503,"Original archive data unavailable.");
+  const projects=await response.json();
+  if(!Array.isArray(projects))fail(503,"Original archive is invalid.");
+  return {projects,revision:"seed",updated:null};
+}
 export async function onRequest({request,env}){
   try{
     const url=new URL(request.url),path=url.pathname.replace(/^\/api\/archive\/?/,"").split("/").filter(Boolean),method=request.method;
-    if(!env.ARCHIVE_MEDIA)fail(503,"R2 bucket binding ARCHIVE_MEDIA is not configured.");
-    const bucket=env.ARCHIVE_MEDIA;
     if(path[0]==="projects"&&path.length===1&&method==="GET"){
       const data=await load(env,request);
       return json({projects:data.projects.filter(p=>!p.draft),updated:data.updated});
     }
-    if(path[0]==="media"&&path.length===2&&["GET","HEAD"].includes(method))return await serveMedia(request,bucket,path[1]);
-    if(path[0]!=="admin")fail(404,"Not found.");
+    // Preserve read access to any previously uploaded files, but no new uploads.
+    if(path[0]==="media"&&path.length===2&&["GET","HEAD"].includes(method)&&env.ARCHIVE_MEDIA)return await serveMedia(request,env.ARCHIVE_MEDIA,path[1]);
+    if(path[0]!=="admin"||path[1]!=="projects"||path.length!==2)fail(404,"Not found.");
     await authorized(request,env);
-    if(path[1]==="projects"&&path.length===2&&method==="GET")return json(await load(env,request));
-    if(path[1]==="projects"&&path.length===2&&method==="PUT"){
-      const input=await bodyJson(request);validate(input.projects);
+    if(!env.ARCHIVE_DB)fail(503,"Cloudflare D1 바인딩 ARCHIVE_DB를 먼저 설정하세요.");
+    if(method==="GET"){
+      await init(env.ARCHIVE_DB);
+      return json(await load(env,request));
+    }
+    if(method==="PUT"){
+      const input=await bodyJson(request);
+      if(!input||typeof input.revision!=="string")fail(400,"Invalid revision.");
+      validate(input.projects);
+      const payload=JSON.stringify(input.projects);
+      if(new TextEncoder().encode(payload).length>MAX_JSON)fail(413,"작품 정보 용량 한도를 초과했습니다.");
+      await init(env.ARCHIVE_DB);
       const previous=await load(env,request);
-      if(input.revision!==previous.revision)fail(409,"Another change was saved. Reload the project list before saving again.");
-      const updated=new Date().toISOString();
-      // Preserve prior manifest, and reject concurrent writes atomically.
-      if(previous.revision!=="seed")await bucket.put("archive/history/"+Date.now()+"-"+crypto.randomUUID()+".json",JSON.stringify(previous),{httpMetadata:{contentType:"application/json"}});
-      const options={httpMetadata:{contentType:"application/json"},onlyIf:previous.revision==="seed"?{etagDoesNotMatch:"*"}:{etagMatches:previous.revision}};
-      const saved=await bucket.put(MANIFEST,JSON.stringify({projects:input.projects,updated}),options);
-      if(!saved)fail(409,"Another change was saved. Reload before trying again.");
-      return json({revision:saved.etag,updated});
-    }
-    if(path[1]==="image"&&path.length===2&&method==="POST"){
-      const types={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"},type=request.headers.get("Content-Type"),ext=types[type];
-      if(!ext)fail(415,"JPEG, PNG or WebP required.");
-      const data=await bytes(request,MAX_IMAGE);
-      if(!data.length)fail(400,"Empty image.");
-      // Reject obvious mismatches; only image MIME types are ever served.
-      const ok=ext==="jpg"?data[0]===255&&data[1]===216:ext==="png"?data[0]===137&&data[1]===80&&data[2]===78&&data[3]===71:data[0]===82&&data[1]===73&&data[2]===70&&data[3]===70&&data[8]===87&&data[9]===69&&data[10]===66&&data[11]===80;
-      if(!ok)fail(415,"Invalid image file.");
-      const name=crypto.randomUUID()+"."+ext;
-      await bucket.put(keyOf(name),data,{httpMetadata:{contentType:type}});
-      return json({url:"api/archive/media/"+name},201);
-    }
-    if(path[1]==="upload"&&path.length===2&&method==="POST"){
-      const input=await bodyJson(request,4096);
-      if(!Number.isSafeInteger(input.size)||input.size<=0||input.size>CHUNK*10000)fail(413,"Unsupported video size.");
-      const name=crypto.randomUUID()+".mp4";
-      const upload=await bucket.createMultipartUpload(keyOf(name),{httpMetadata:{contentType:"video/mp4"}});
-      return json({name,uploadId:upload.uploadId,partSize:CHUNK},201);
-    }
-    if(path[1]==="upload"&&path.length===3){
-      const name=path[2];if(!name.endsWith(".mp4"))fail(400,"Invalid video ID.");
-      const upload=bucket.resumeMultipartUpload(keyOf(name),uploadId(url));
-      if(method==="PUT"){
-        const n=Number(url.searchParams.get("partNumber"));
-        if(!Number.isInteger(n)||n<1||n>10000)fail(400,"Invalid part number.");
-        const data=await bytes(request,CHUNK);
-        if(!data.length)fail(400,"Empty video part.");
-        return json(await upload.uploadPart(n,data));
+      if(previous.revision!==input.revision)fail(409,"다른 변경 사항이 저장되었습니다. 작품을 다시 불러와 주세요.");
+      const revision=crypto.randomUUID(),updated=new Date().toISOString();
+      let result;
+      if(previous.revision==="seed"||previous.revision.startsWith("legacy-")){
+        result=await env.ARCHIVE_DB.prepare("INSERT OR IGNORE INTO archive_manifest (id,payload,revision,updated) VALUES (1,?,?,?)").bind(payload,revision,updated).run();
+      }else{
+        result=await env.ARCHIVE_DB.prepare("UPDATE archive_manifest SET payload=?,revision=?,updated=? WHERE id=1 AND revision=?").bind(payload,revision,updated,previous.revision).run();
       }
-      if(method==="POST"){
-        const input=await bodyJson(request,2*1024*1024),parts=input.parts;
-        if(!Array.isArray(parts)||!parts.length||parts.length>10000||parts.some((p,i)=>!p||p.partNumber!==i+1||typeof p.etag!=="string"||p.etag.length>256))fail(400,"Invalid upload parts.");
-        const object=await upload.complete(parts);
-        return json({url:"api/archive/media/"+name,size:object.size},201);
-      }
-      if(method==="DELETE"){await upload.abort();return json({aborted:true});}
+      if(result.meta?.changes!==1)fail(409,"다른 변경 사항이 저장되었습니다. 새로 불러와 주세요.");
+      return json({revision,updated});
     }
-    fail(404,"Not found.");
+    fail(405,"Method not allowed.");
   }catch(error){
     if(error instanceof HttpError)return json({error:error.message},error.status);
-    console.error("Archive API request failed",error?.name||"Error");
-    return json({error:"Cloudflare storage request failed. Please check configuration or retry."},500);
+    console.error("Archive API error",error?.name||"Error");
+    return json({error:"데이터베이스 연결 또는 저장에 실패했습니다. Cloudflare 설정을 확인해 주세요."},500);
   }
 }
