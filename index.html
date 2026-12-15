@@ -217,7 +217,7 @@ html.native-mobile::-webkit-scrollbar{display:initial}
 .native-mobile .intro-en{font-size:14px;line-height:1.7}
 .native-mobile .intro-ko{font-size:12px;line-height:1.8;max-width:34em;margin:8px auto 0}
 .native-mobile .intro-link{min-height:44px;align-items:center;padding-bottom:4px;margin-top:26px}
-.native-mobile .album-scroll{height:auto;min-height:0}
+.native-mobile .album-scroll{height:auto;min-height:calc(100vh - 60px);min-height:calc(100svh - 60px)}
 .native-mobile .album-stage{height:auto;min-height:0;position:relative;overflow:visible;display:block;padding:36px var(--edge) max(64px,env(safe-area-inset-bottom));isolation:auto}
 .native-mobile .dock-heading{position:static;text-align:left;margin:0 0 26px;pointer-events:auto}
 .native-mobile .dock-heading h2{font-size:clamp(29px,7vw,40px)}
@@ -434,8 +434,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&home.hidden&&!e.defaultPreve
 
 const scrollRail=$('#scroll-rail');document.documentElement.classList.toggle('has-scroll-rail',!nativeMobile);let railFrame=0,railTimer=0,scrollDrag=null;
 function updateRail(){railFrame=0;if(nativeMobile){scrollRail.hidden=true;return}const doc=document.documentElement,max=Math.max(0,doc.scrollHeight-innerHeight);scrollRail.hidden=max<3;if(max<3)return;const h=scrollRail.clientHeight,thumb=Math.min(h,Math.max(24,Math.min(50,h*innerHeight/doc.scrollHeight))),y=Math.max(0,Math.min(h-thumb,scrollY/max*(h-thumb)));scrollRail.style.setProperty('--thumb-h',thumb+'px');scrollRail.style.setProperty('--thumb-y',y+'px');scrollRail.setAttribute('aria-valuenow',Math.round(scrollY/max*100));scrollRail.setAttribute('aria-controls',activeRoute==='album'?'album-page':activeRoute==='project'?'detail-page':activeRoute==='index'?'index-page':activeRoute==='about'?'about-page':'home-page')}
-function scheduleRail(){if(!railFrame)railFrame=requestAnimationFrame(updateRail)}
-addEventListener('scroll',()=>{scheduleRail();scrollRail.classList.add('scrolling');clearTimeout(railTimer);railTimer=setTimeout(()=>scrollRail.classList.remove('scrolling'),450)},{passive:true});addEventListener('resize',scheduleRail);addEventListener('hashchange',scheduleRail);if(typeof ResizeObserver==='function')new ResizeObserver(scheduleRail).observe(document.body);
+function scheduleRail(){if(nativeMobile){scrollRail.hidden=true;return}if(!railFrame)railFrame=requestAnimationFrame(updateRail)}
+addEventListener('scroll',()=>{if(nativeMobile)return;scheduleRail();scrollRail.classList.add('scrolling');clearTimeout(railTimer);railTimer=setTimeout(()=>scrollRail.classList.remove('scrolling'),450)},{passive:true});addEventListener('resize',scheduleRail);addEventListener('hashchange',scheduleRail);if(typeof ResizeObserver==='function')new ResizeObserver(scheduleRail).observe(document.body);
 function railMove(e){const rect=scrollRail.getBoundingClientRect(),thumb=scrollRail.querySelector('.scroll-thumb').offsetHeight,max=document.documentElement.scrollHeight-innerHeight;window.scrollTo({top:Math.max(0,Math.min(1,(e.clientY-rect.top-thumb/2)/Math.max(1,rect.height-thumb)))*max,behavior:'instant'})}
 scrollRail.addEventListener('pointerdown',e=>{if(nativeMobile||e.button!==0)return;scrollDrag=e.pointerId;scrollRail.setPointerCapture(e.pointerId);railMove(e);e.preventDefault()});scrollRail.addEventListener('pointermove',e=>{if(scrollDrag===e.pointerId)railMove(e)});scrollRail.addEventListener('lostpointercapture',()=>scrollDrag=null);scrollRail.addEventListener('keydown',e=>{let dest;switch(e.key){case 'ArrowUp':dest=scrollY-80;break;case 'ArrowDown':dest=scrollY+80;break;case 'PageUp':dest=scrollY-innerHeight;break;case 'PageDown':dest=scrollY+innerHeight;break;case 'Home':dest=0;break;case 'End':dest=document.documentElement.scrollHeight;break;default:return}e.preventDefault();window.scrollTo({top:dest,behavior:reduced.matches?'instant':'smooth'})});scheduleRail();
 function syncMobileMode(){
