@@ -101,6 +101,7 @@
     "id": "agent",
     "title": "Pocket Agent",
     "categories": [
+      "popup",
       "interactive"
     ],
     "kind": "game",
@@ -131,6 +132,7 @@
     "id": "arduino-drum",
     "title": "Arduino Drum",
     "categories": [
+      "popup",
       "interactive",
       "experiments"
     ],
