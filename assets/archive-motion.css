@@ -1,0 +1,57 @@
+/* Keep album labels and hit targets steady as the artwork moves. */
+.album-card .visual.album-front { z-index:2; pointer-events:none }
+.album-card .visual.album-leaf { position:absolute; inset:0; z-index:1; pointer-events:none; opacity:0; transform:scale(.84); background:var(--paper); }
+.album-card .album-leaf img.cover-image {object-fit:cover}
+.album-card .album-front.youtube-cover,.album-card .album-front.real-site-cover {background:var(--paper)}
+.album-card .album-band {z-index:3}
+@media (hover:hover) and (pointer:fine) and (min-width:761px) and (prefers-reduced-motion:no-preference) {
+  .album-card .visual.album-leaf {
+    --side:-1;
+    transform-origin:50% 90%;
+    transition:transform .47s cubic-bezier(.22,1.2,.34,1), opacity .16s ease;
+    box-shadow:0 4px 13px #16181616,0 0 0 1px #1418140a
+  }
+  .album-card .visual.album-leaf.right {--side:1}
+  .dock-zone:not(.dragging) .album-card.current:not(.stack-folded):is(:hover,:focus-visible) .visual.album-leaf {
+    opacity:1; transform:translate(calc(var(--side)*14%),-12%) rotate(calc(var(--side)*7deg)) scale(.93)
+  }
+  .album-card .visual.album-front {transition:transform .32s var(--ease),box-shadow .3s ease}
+  .dock-zone:not(.dragging) .album-card.current:hover .visual.album-front {
+    transform:perspective(820px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+    box-shadow:var(--shift,0px) 7px 19px #1112,0 0 0 1px #1111
+  }
+  .album-front::after {content:""; position:absolute; inset:0; opacity:0; pointer-events:none; background:radial-gradient(ellipse at var(--shine,50%) 0%,#ffffff1e,transparent 65%); transition:opacity .24s}
+  .album-card.current:hover .album-front::after {opacity:1}
+}
+.roll-slot {display:inline-grid; vertical-align:bottom; overflow:hidden; font-variant-numeric:tabular-nums; position:relative}
+.roll-slot>span {display:block}
+.roll-slot .roll-old {position:absolute; inset:0; text-align:center}
+.native-mobile .work-indicators:has(.sliding-line) {position:relative; inset:auto}
+.work-indicators:has(.sliding-line) button[aria-current=true] {border-bottom:none}
+.work-indicators .sliding-line {position:absolute; left:0; bottom:0; height:1px; background:var(--ink); pointer-events:none; transition:transform .31s var(--ease),width .25s var(--ease)}
+.link-arrow {display:inline-block}
+.album-contact a::after {content:' ↗';display:inline-block;margin-left:4px}
+@media (prefers-reduced-motion:no-preference) {
+  .link-arrow,.open-album>span,.intro-link .explore-arrow,.album-contact a::after {transition:translate .25s var(--ease)}
+  a:is(:hover,:focus-visible) .forward,.open-album:is(:hover,:focus-visible)>span,.album-contact a:is(:hover,:focus-visible)::after {translate:3px -3px}
+  a:is(:hover,:focus-visible) .backward {translate:-4px 0}
+  .intro-link:is(:hover,:focus-visible) .explore-arrow {translate:0 4px}
+  .index-item .cover-image {transition:scale .55s var(--ease)}
+  .index-item:is(:hover,:focus-visible) .cover-image {scale:1.035}
+  .archive-ready {animation:archive-image-in .36s ease-out}
+  .awaiting-image::before {animation:archive-load 1.6s ease-in-out infinite alternate}
+}
+.visual.awaiting-image::before,.description-photo-figure.awaiting-image::before {content:'';display:block;background:#e9e9e5;position:absolute;inset:0;z-index:1;pointer-events:none}
+.description-photo-figure.awaiting-image {position:relative;aspect-ratio:16/9;width:100%}
+@keyframes archive-image-in {from {opacity:0} to {opacity:1}}
+@keyframes archive-load {from{opacity:.54} to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.work-indicators .sliding-line{transition:none}}
+.dock-info>span {display:flex; align-items:center; justify-content:center; gap:.32em}
+@media(orientation:portrait){
+  .native-mobile .work-rail {
+    bottom:calc(100% - var(--copy-top) + 8px);
+    mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 81%,transparent);
+    -webkit-mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 81%,transparent)
+  }
+  .native-mobile .work-card {top:50%}
+}
