@@ -16,25 +16,25 @@
     {
       "id": "web",
       "title": "Website",
-      "desc": "웹을 매체로 만든 디자인과 디지털 경험.",
+      "desc": "웹을 매체로 만든 디자인과 인터랙션 웹사이트 작업.",
       "art": "film-art"
     },
     {
       "id": "popup",
       "title": "Contents",
-      "desc": "다양한 인터랙티브 콘텐츠와 실험적인 작업을 기록하는 앨범.",
+      "desc": "다양한 인터랙티브 콘텐츠와 실험적인 작업.",
       "art": "popup-art"
     },
     {
       "id": "album-435965a6-e10d-4031-9e7a-788a36a5810b",
       "title": "Digital illustration",
-      "desc": "Digital illustration",
+      "desc": "일러스트와 2D 작업.",
       "art": "popup-art"
     },
     {
       "id": "album-af7fbe33-662f-47f7-92e1-644ab90a9d27",
       "title": "Outsourcing",
-      "desc": "Outsourcing",
+      "desc": "의뢰 받았던 외주 작업",
       "art": "popup-art"
     }
   ],
