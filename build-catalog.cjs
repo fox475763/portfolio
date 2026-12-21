@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const migrate = require("./case-studies.js");
+const {read} = require("./assets/archive-catalog.js");
 const root = path.resolve(__dirname, "dist");
 const imageDir = path.join(root, "assets", "catalog");
 fs.mkdirSync(imageDir, {recursive:true});
@@ -21,14 +22,16 @@ function externalize(source) {
   });
 }
 const input = fs.readFileSync(path.join(root, "works.json"), "utf8");
-const projects = JSON.parse(input);
-if (!Array.isArray(projects)) throw Error("Expected an array of projects");
-const publicCatalog = externalize(JSON.stringify(migrate(projects.filter(p => !p.draft))));
-JSON.parse(publicCatalog);
+const catalog = read(JSON.parse(input));
+const publicCatalog = externalize(JSON.stringify({...catalog,projects:migrate(catalog.projects.filter(p => !p.draft))}));
+read(JSON.parse(publicCatalog));
 fs.writeFileSync(path.join(root, "catalog.json"), publicCatalog + "\n");
-const indexPath = path.join(root, "index.html");
-const index = fs.readFileSync(indexPath, "utf8");
+
+const appPath = path.join(root, "assets", "archive-app.js");
+const app = fs.readFileSync(appPath, "utf8");
 const marker = "fetch('./works.json'";
-if (!index.includes(marker)) throw Error("Visitor catalog fetch not found");
-fs.writeFileSync(indexPath, externalize(index.replace(marker, "fetch('./catalog.json'")));
+if (!app.includes(marker)) throw Error("Visitor catalog fetch not found");
+fs.writeFileSync(appPath, app.replace(marker, "fetch('./catalog.json'"));
+const indexPath = path.join(root, "index.html");
+fs.writeFileSync(indexPath, externalize(fs.readFileSync(indexPath, "utf8")));
 console.log("Visitor catalog:", Buffer.byteLength(input), "→", Buffer.byteLength(publicCatalog), "bytes; cached images:", fs.readdirSync(imageDir).length);

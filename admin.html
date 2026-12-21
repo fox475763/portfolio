@@ -182,9 +182,16 @@ dialog>.hint:last-child{margin:0;padding:12px;background:var(--bg);border-radius
 }
 @media(max-height:530px){.edit-top{position:static}#detail{scroll-padding-top:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#manage-albums{margin-top:8px}
+#album-manager label{display:grid;gap:6px;margin:10px 0}
+#album-manager [hidden]{display:none!important}
+#album-manager .album-action{margin-top:20px;padding-top:14px;border-top:1px solid var(--line,#ddd)}
+#album-manager .album-action button{margin-top:8px}
+#album-manager-status{min-height:1.4em}
 </style>
 <script src="./case-studies.js" defer></script>
-<script src="./admin.js?v=0.25.0" defer></script>
+<script src="./assets/archive-catalog.js?v=1" defer></script>
+<script src="./admin.js?v=0.26.0" defer></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -219,6 +226,7 @@ dialog>.hint:last-child{margin:0;padding:12px;background:var(--bg);border-radius
         <select id="filter" aria-label="앨범 필터"><option value="">전체 앨범</option><option value="3d">3D Animation</option><option value="film">Film &amp; Video</option><option value="web">Website</option><option value="popup">Contents</option><option value="other">기타</option></select>
         <button id="reorder" aria-pressed="false"><svg aria-hidden="true"><use href="#i-sort"/></svg> 순서 변경</button>
       </div>
+      <button id="manage-albums" class="minor" type="button">앨범 관리</button>
       <button id="resume" class="minor" hidden>편집 중인 작품으로 돌아가기 →</button>
       <p id="order-note" class="hint" hidden>화살표로 순서를 바꾸면 앨범과 Index에 함께 적용돼요.</p>
     </div>
@@ -293,6 +301,23 @@ dialog>.hint:last-child{margin:0;padding:12px;background:var(--bg);border-radius
     </div>
   </article>
 </main>
+<dialog id="album-manager" aria-labelledby="album-manager-title">
+  <h2 id="album-manager-title">앨범 관리</h2>
+  <p class="hint">추가하거나 삭제한 앨범은 ‘사이트 반영’으로 내보낸 뒤 GitHub에 저장하면 적용돼요.</p>
+  <div class="album-action">
+    <label>새 앨범 이름 <input id="new-album-title" maxlength="60" autocomplete="off"></label>
+    <label>홈 화면에 표시할 설명 <input id="new-album-desc" maxlength="180"></label>
+    <button type="button" class="minor" id="add-album">앨범 추가</button>
+  </div>
+  <div class="album-action">
+    <label>삭제할 앨범 <select id="delete-album"></select></label>
+    <p class="hint" id="delete-album-info"></p>
+    <label id="move-album-label" hidden>작품을 옮길 앨범 <select id="move-album"></select></label>
+    <button type="button" class="minor" id="confirm-delete-album">앨범 삭제</button>
+  </div>
+  <p id="album-manager-status" role="status"></p>
+  <button type="button" id="close-album-manager">닫기</button>
+</dialog>
 <dialog id="export" aria-labelledby="export-title">
   <div class="split"><h2 id="export-title">사이트에 반영하기</h2><button id="close" class="quiet" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p class="hint" id="export-summary"></p>
