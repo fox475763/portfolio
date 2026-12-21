@@ -5,7 +5,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const migrate = require("./case-studies.js");
 const {read} = require("./assets/archive-catalog.js");
-const root = path.resolve(__dirname, "dist");
+const root = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(__dirname, "dist");
 const imageDir = path.join(root, "assets", "catalog");
 fs.mkdirSync(imageDir, {recursive:true});
 const imagePattern = /data:image\/(png|jpeg|webp|gif);base64,([a-z0-9+/=]+)/gi;
