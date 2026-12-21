@@ -50,11 +50,11 @@ function dataUrl(blob) {
     reader.readAsDataURL(blob);
   });
 }
-async function encode(canvas) {
+async function encode(canvas,formats=['image/webp','image/jpeg']) {
   let source=canvas;
   try{
     for(let i=0;i<5;i++){
-      for(const format of ['image/webp','image/jpeg']){
+      for(const format of formats){
         const blob=await toBlob(source,format,i===0?.86:.77);
         if(blob?.type===format&&blob.size<=maxPage)return await dataUrl(blob);
       }
@@ -79,10 +79,8 @@ async function fromPng(file,header) {
   const bitmap=await createImageBitmap(new Blob([file],{type:'image/png'}),{resizeWidth:canvas.width,resizeHeight:canvas.height,resizeQuality:'high'});
   try{
     const ctx=canvas.getContext('2d');
-    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-    watermark(canvas);
-    return {kind:'png',pages:[await encode(canvas)]};
+    return {kind:'png',pages:[await encode(canvas,['image/webp'])]};
   }finally{
     bitmap.close();canvas.width=canvas.height=0;
   }

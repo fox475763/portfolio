@@ -1,3 +1,11 @@
+// Limit browser image commands to artwork; keep text, links and controls native.
+const artworkImageSelector='img.cover-image, #detail-page .description-photo-figure img, #detail-page img.png-attachment';
+function blockArtworkImageMenu(event){
+  if(event.target instanceof Element&&event.target.matches(artworkImageSelector))event.preventDefault();
+}
+document.addEventListener('contextmenu',blockArtworkImageMenu,true);
+document.addEventListener('dragstart',blockArtworkImageMenu,true);
+
 window.archiveDetailFactory = function({make,safeUrl,ytId,cover,releaseLocalPlayer,playYoutube,playLocalVideo,getContext}) {
 function appendDetailGalleries(p,d,overview){
 // Description attachments are separate from cover images, video and existing project sections.
@@ -33,20 +41,25 @@ function appendProtectedPreviews(p,root) {
   if(!p.protectedPreviews?.length)return;
   const gallery=make('section','protected-gallery');
   gallery.setAttribute('aria-label','첨부 미리보기');
-  gallery.append(make('h2','','첨부 미리보기'),make('p','protected-note','원본은 공개하지 않으며 워터마크가 적용된 미리보기만 볼 수 있습니다.'));
+  gallery.append(make('h2','','첨부 미디어'));
+  if(p.protectedPreviews.some(preview=>preview.kind==='pdf'))
+    gallery.append(make('p','protected-note','PDF는 원본 대신 워터마크가 적용된 미리보기로 표시됩니다.'));
   for(const [i,preview] of p.protectedPreviews.entries()){
-    const box=make('figure','protected-entry');
+    const pdf=preview.kind==='pdf';
+    const box=make('figure',pdf?'protected-entry pdf-preview':'protected-entry');
     const frame=make('div','protected-frame');
-    const image=make('img','protected-image');
+    const image=make('img',pdf?'protected-image':'protected-image png-attachment');
     image.loading='lazy';image.decoding='async';image.draggable=false;
     const error=make('p','protected-error','미리보기를 불러오지 못했습니다.');
     error.hidden=true;error.setAttribute('role','status');
-    frame.addEventListener('contextmenu',event=>event.preventDefault());
-    frame.addEventListener('dragstart',event=>event.preventDefault());
-    frame.addEventListener('copy',event=>event.preventDefault());
+    if(pdf){
+      frame.addEventListener('contextmenu',event=>event.preventDefault());
+      frame.addEventListener('dragstart',event=>event.preventDefault());
+      frame.addEventListener('copy',event=>event.preventDefault());
+    }
     frame.append(image,error);
     const controls=make('figcaption','protected-controls');
-    const name=preview.kind.toUpperCase()+' 미리보기 '+(i+1);
+    const name=(pdf?'PDF 미리보기 ':'PNG 이미지 ')+(i+1);
     const title=make('span','',name);
     controls.append(title);
     let page=0;

@@ -197,7 +197,7 @@ dialog>.hint:last-child{margin:0;padding:12px;background:var(--bg);border-radius
 </style>
 <script src="./case-studies.js" defer></script>
 <script src="./assets/archive-catalog.js?v=2" defer></script>
-<script src="./admin.js?v=0.27.0" defer></script>
+<script src="./admin.js?v=0.27.1" defer></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -278,9 +278,9 @@ dialog>.hint:last-child{margin:0;padding:12px;background:var(--bg);border-radius
             <label>웹사이트 주소<input id="link" inputmode="url" maxlength="2048" placeholder="https://…"><span class="hint">작품과 연결할 외부 페이지가 있을 때 입력하세요.</span></label>
           </div>
           <section class="divider protected-admin" aria-labelledby="protected-title">
-            <h3 id="protected-title">PNG · PDF 미리보기 첨부</h3>
-            <p class="hint">원본은 이 브라우저 밖으로 전송되지 않아요. 작품 페이지에는 워터마크가 들어간 미리보기만 공개돼요.</p>
-            <label>미리보기로 만들 파일<input id="protected-files" type="file" accept="image/png,application/pdf,.png,.pdf" multiple></label>
+            <h3 id="protected-title">PNG 이미지 · PDF 미리보기 첨부</h3>
+            <p class="hint">PNG는 워터마크 없이 표시하고, PDF는 워터마크가 들어간 미리보기로 표시해요. 원본 파일은 전송하지 않아요.</p>
+            <label>첨부할 파일<input id="protected-files" type="file" accept="image/png,application/pdf,.png,.pdf" multiple></label>
             <p class="hint">파일당 최대 20MiB, PDF 최대 24페이지, 작품당 최대 12파일. 화면 캡처나 미리보기 자체의 저장까지 막을 수는 없어요.</p>
             <p id="protected-status" class="hint" role="status" aria-live="polite"></p>
             <div id="protected-list" class="protected-admin-list"></div>

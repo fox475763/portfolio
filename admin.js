@@ -85,7 +85,7 @@ $('protected-files').addEventListener('change',async event=>{
   controls.forEach(el=>el.disabled=true);syncState();
   const next=[...existing],errors=[];
   try{
-    const {convertPreview}=await import('./assets/admin-preview.mjs?v=1');
+    const {convertPreview}=await import('./assets/admin-preview.mjs?v=2');
     for(const [i,file] of files.entries()){
       try{
         protectedStatus('파일 '+(i+1)+' / '+files.length+' 변환 중…');
