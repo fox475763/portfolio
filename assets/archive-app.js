@@ -101,7 +101,7 @@ const albumDial=window.archiveDial($('#album-dial'),{
 });
 albumDial.reset(N);
 $('#album-dial').addEventListener('pointerenter',()=>{hoverX=null;wakeDock()});
-const cardMotion=cards.map(()=>({s:1,sv:0,y:0,yv:0}));
+const cardMotion=cards.map(()=>({s:1,sv:0,y:0,yv:0,x:0,xv:0}));
 function openAlbum(i){location.hash='album/'+albums[i].id}
 function measureDock(){if(home.hidden)return;zoneW=zone.clientWidth;railW=rail.clientWidth;cardW=cards[0]?.offsetWidth||150;step=cardW+(nativeMobile?18:Math.max(18,Math.min(zoneW*.024,36)));zoneBounds=zone.getBoundingClientRect();wakeDock()}
 // Exact damped spring solution; frame-rate independent and stable during slow frames.
@@ -140,28 +140,37 @@ function paintDock(t){
   if(dockKeyFocus&&document.activeElement!==dockKeyFocus.from)dockKeyFocus=null;
   const focused=cards.indexOf(document.activeElement);
   const nearest=hoverX===null||drag?null:boundAlbum(Math.round(phase+hoverX/step));
-  const hovered=nearest!==null&&Math.abs(positions[nearest]-hoverX)<cardW*.56?nearest:-1;
-  const emphasis=hovered>=0?hovered:focused>=0&&cards[focused].matches(':focus-visible')?focused:touch?centered:-1;
+  const hoverNearCard=nearest!==null&&Math.abs(positions[nearest]-hoverX)<=step*.64;
+  const focusEmphasis=focused>=0&&cards[focused].matches(':focus-visible')?focused:-1;
+  const dockCenter=drag?null:hoverNearCard?hoverX:focusEmphasis>=0?positions[focusEmphasis]:null;
   const settled=!moving&&!drag?.moved&&Number.isInteger(phase);
   albumDial.render(phase,centered,settled);info(centered);
 
   for(let i=0;i<N;i++){
     const card=cards[i],shadow=shadows[i],st=cardMotion[i];
-    const emphasized=i===emphasis&&!drag&&visible[i];
-    const scale=rm||!emphasized?1:touch?1.12:1.115;
-    const lift=rm||!emphasized?0:touch?-10:-24;
-    if(rm){st.s=1;st.y=0;st.sv=st.yv=0}
+    // A continuous distance curve magnifies the nearest cover and lifts its
+    // neighbors less. Spread follows the same curve to keep the edges apart.
+    const distance=dockCenter===null?0:(positions[i]-dockCenter)/step;
+    const weight=rm||!visible[i]||dockCenter===null?0:Math.exp(-1.65*distance*distance);
+    const touchSelected=!rm&&touch&&!drag&&i===centered;
+    const grow=.235*weight+(touchSelected?.10:0);
+    const scale=1+grow;
+    const lift=-grow*cardW*.55-weight*8;
+    const spread=Math.tanh(distance*1.8)*weight*cardW*.23;
+    if(rm||!visible[i]){st.s=1;st.y=st.x=st.sv=st.yv=st.xv=0}
     else {
       [st.s,st.sv]=spring(st.s,st.sv,scale,dt,265,25);
       [st.y,st.yv]=spring(st.y,st.yv,lift,dt,260,25);
+      [st.x,st.xv]=spring(st.x,st.xv,spread,dt,245,25);
       if(Math.abs(st.s-scale)<.0008&&Math.abs(st.sv)<.008){st.s=scale;st.sv=0}
       if(Math.abs(st.y-lift)<.06&&Math.abs(st.yv)<.3){st.y=lift;st.yv=0}
-      moving||=!!(st.sv||st.yv)||Math.abs(st.s-scale)>.0008||Math.abs(st.y-lift)>.06;
+      if(Math.abs(st.x-spread)<.06&&Math.abs(st.xv)<.3){st.x=spread;st.xv=0}
+      moving||=!!(st.sv||st.yv||st.xv)||Math.abs(st.s-scale)>.0008||Math.abs(st.y-lift)>.06||Math.abs(st.x-spread)>.06;
     }
-    const dx=positions[i].toFixed(2)+'px';
+    const dx=(positions[i]+st.x).toFixed(2)+'px';
     styleValue(card,'--dx',dx);styleValue(card,'--scale',st.s.toFixed(4));
     styleValue(card,'--lift',st.y.toFixed(2)+'px');
-    card.classList.toggle('current',i===centered||emphasized);
+    card.classList.toggle('current',i===centered||(hoverNearCard?i===nearest:i===focusEmphasis));
     const reveal=revealFromDial&&!drag&&i===centered&&Math.abs(phase-centered)<.16;
     if(reveal&&!card.classList.contains('dial-reveal'))prepareStacks[i]?.();
     card.classList.toggle('dial-reveal',reveal);
@@ -181,7 +190,11 @@ function paintDock(t){
   if(moving&&!rm&&!dockRAF)dockRAF=requestAnimationFrame(paintDock);
 }
 function getBounds(){zoneBounds=zone.getBoundingClientRect();return zoneBounds}
-function inCardZone(e){const bounds=zoneBounds||getBounds();const y=e.clientY-bounds.top;return nativeMobile?y>=0&&y<Math.min(bounds.height,cardW*1.35+24):y>bounds.height*.08&&y<bounds.height*.67}
+function inCardZone(e){
+  if(e.target instanceof Element&&e.target.closest('.album-card'))return true;
+  const bounds=zoneBounds||getBounds(), y=e.clientY-bounds.top;
+  return y>=bounds.height-cardW-(nativeMobile?57:76)&&y<=bounds.height;
+}
 zone.addEventListener('pointerenter',getBounds);
 zone.addEventListener('pointermove',e=>{
   if(drag&&e.pointerId===drag.id){
@@ -217,7 +230,7 @@ addEventListener('pointerup',endDrag);
 
 function wheelPixels(e,v){return v*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)}
 function snapHome(to){homeSnapUntil=performance.now()+720;window.scrollTo({top:to,behavior:reduced.matches?'instant':'smooth'})}
-addEventListener('wheel',e=>{if(nativeMobile||e.ctrlKey||e.metaKey||e.defaultPrevented||home.hidden)return;const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY),d=wheelPixels(e,horizontal?e.deltaX:e.deltaY),now=performance.now();if(!d)return;const atDock=scrollY>=albumSection.offsetTop-12;if(!horizontal&&!e.shiftKey&&now<homeSnapUntil){e.preventDefault();return}if(!atDock&&!horizontal&&!e.shiftKey&&d>3){e.preventDefault();snapHome(albumSection.offsetTop);return}const onDock=zone.contains(e.target)&&inCardZone(e);if(atDock&&!horizontal&&!e.shiftKey&&!onDock&&d<-3){e.preventDefault();snapHome(0);return}if(atDock&&(onDock||horizontal||e.shiftKey)){e.preventDefault();if(now-wheelTime>160)wheelAccum=0;wheelTime=now;wheelAccum+=d;if(Math.abs(wheelAccum)>=4&&now-lastDockStep>90){targetPhase=boundAlbum(Math.round(targetPhase)+Math.sign(wheelAccum));revealFromDial=false;lastDockStep=now;wheelAccum=0;hoverX=null;wakeDock()}}},{passive:false});
+addEventListener('wheel',e=>{if(nativeMobile||e.ctrlKey||e.metaKey||e.defaultPrevented||home.hidden)return;const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY),d=wheelPixels(e,horizontal?e.deltaX:e.deltaY),now=performance.now();if(!d)return;const dockTop=albumSection.offsetTop;const atDock=scrollY>=dockTop-12;if(!horizontal&&!e.shiftKey&&now<homeSnapUntil){e.preventDefault();return}if(!atDock&&!horizontal&&!e.shiftKey&&d>3){e.preventDefault();snapHome(albumSection.offsetTop);return}const onDock=zone.contains(e.target)&&inCardZone(e);if(atDock&&scrollY<=dockTop+12&&!horizontal&&!e.shiftKey&&!onDock&&d<-3){e.preventDefault();snapHome(0);return}if(atDock&&(onDock||horizontal||e.shiftKey)){e.preventDefault();if(now-wheelTime>160)wheelAccum=0;wheelTime=now;wheelAccum+=d;if(Math.abs(wheelAccum)>=4&&now-lastDockStep>90){targetPhase=boundAlbum(Math.round(targetPhase)+Math.sign(wheelAccum));revealFromDial=false;lastDockStep=now;wheelAccum=0;hoverX=null;wakeDock()}}},{passive:false});
 addEventListener('scroll',()=>{zoneBounds=null},{passive:true});addEventListener('resize',measureDock);if(typeof ResizeObserver==='function')new ResizeObserver(measureDock).observe(zone);if(typeof IntersectionObserver==='function'){new IntersectionObserver(entries=>{dockVisible=entries[0].isIntersecting;if(dockVisible){measureDock();wakeDock()}else if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}},{threshold:.05}).observe(stage)}else dockVisible=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeDock()});
 let currentWorks=[],workCards=[],workIndex=-1,workRAF=0,workSpacing=300,workStep=0,workStart=0,workLayoutWidth=0,workPosition=0,workTarget=0,workLast=0,workV=0;const workScroll=$('#work-scroll'),workStage=$('#work-stage');const albumPositions=new Map();let currentAlbum=null;
 function measureWorks(){

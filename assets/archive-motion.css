@@ -129,27 +129,66 @@ html:not(.native-mobile) .album-rail {
   html:not(.native-mobile) .work-empty {left:calc(var(--work-rail-x) + (var(--work-w) + var(--work-layout-gap)) / 2)}
 }
 
-/* Album covers are framed as five-up on desktop, with room for each edge to fade. */
-html:not(.native-mobile) .album-stage {
-  --dock-w:clamp(88px, min(15vw, 29svh), 200px);
-  --dock-top:max(126px, 23svh);
-  --card-center:calc(50svh - var(--dock-top));
+/* Flow keeps the reading order and allows short screens to scroll naturally. */
+#album-stage {
+  --dock-w:clamp(96px,min(15vw,28svh),200px);
+  --dock-headroom:clamp(57px,10.7svh,92px);
+  --card-center:calc(var(--dock-headroom) + var(--dock-w) / 2);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  height:auto;
+  min-height:100svh;
+  padding:clamp(74px,10.5svh,128px) 0 0;
 }
-html:not(.native-mobile) .dock-zone {top:var(--dock-top)}
-html:not(.native-mobile) .dock-info {
-  top:calc(var(--card-center) + var(--dock-w) / 2 + clamp(50px, 7.8svh, 68px));
+#album-stage .dock-heading {position:static;margin:0 var(--edge);pointer-events:auto}
+#dock-info {
+  position:static;
+  inset:auto;
+  display:block;
+  width:min(calc(100% - 2 * var(--edge)), 48ch);
+  max-width:none;
+  margin:clamp(16px,2.9svh,27px) auto 0;
+  text-align:center;
+  transform:none;
+}
+#dock-info #album-title {margin:0 0 5px;overflow-wrap:anywhere}
+#dock-info #album-ko {line-height:1.55;margin:0 0 4px;overflow-wrap:anywhere}
+#dock-info #album-count {
+  display:block;
+  line-height:1.4;
+  color:var(--sub);
+  font-variant-numeric:tabular-nums;
+}
+#dock-zone {
+  position:relative;
+  inset:auto;
+  flex:none;
+  height:calc(var(--dock-headroom) + var(--dock-w) + 48px);
 }
 .album-card .album-band {justify-content:center}
-.dock-info,.native-mobile .dock-info {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  column-gap:clamp(16px, 3vw, 40px);
-  align-items:center;
-  width:min(calc(100% - 2 * var(--edge)), 430px);
-  text-align:left;
+#album-dial {margin:clamp(12px,2.7svh,24px) auto 0}
+#album-stage .album-footer {
+  position:static;
+  margin:0;
+  padding:clamp(16px,3.3svh,38px) 16px max(10px,env(safe-area-inset-bottom));
 }
-.dock-copy {min-width:0}
-.dock-info #album-title {overflow-wrap:anywhere}
+@media(max-height:675px) {
+  #album-stage {--dock-w:clamp(80px,min(14vw,23svh),148px);--dock-headroom:clamp(44px,9.5svh,64px)}
+}
+.native-mobile #album-stage {
+  --dock-w:clamp(106px,min(39vw,36svh),210px);
+  --dock-headroom:clamp(35px,6.8svh,58px);
+  min-height:calc(100svh - 60px);
+  justify-content:flex-start;
+  padding-top:clamp(24px,9svh,86px);
+}
+.native-mobile #album-stage .album-footer {margin-top:auto}
+.native-mobile #dock-zone {height:calc(var(--dock-headroom) + var(--dock-w) + 36px)}
+@media(orientation:landscape) and (max-height:600px) {
+  .native-mobile #album-stage {--dock-w:clamp(86px,32svh,155px)}
+}
 .archive-dial {
   --dial-size:clamp(76px, 9.6svh, 97px);
   display:grid;
@@ -206,16 +245,7 @@ html:not(.native-mobile) .dock-info {
   white-space:nowrap;
   color:var(--sub);
 }
-@media(max-height:675px) {
-  html:not(.native-mobile) .album-stage {--dock-w:clamp(88px, min(15vw, 22svh), 148px)}
-  html:not(.native-mobile) .dock-info {
-    top:calc(var(--card-center) + var(--dock-w) / 2 + clamp(46px, 7.8svh, 53px));
-  }
-}
-@media(max-height:560px) {
-  html:not(.native-mobile) .album-stage {--card-center:calc(48svh - var(--dock-top))}
-  html:not(.native-mobile) .album-dial {--dial-size:65px}
-}
+@media(max-height:560px) {html:not(.native-mobile) .album-dial {--dial-size:65px}}
 .native-mobile .album-dial {--dial-size:clamp(57px, 10svh, 76px)}
 /* There is no light track: only the single settled album mark lights up. */
 .album-dial .dial-knob[aria-disabled="true"] {cursor:default}
@@ -242,13 +272,3 @@ html:not(.native-mobile) .dock-info {
 @media(prefers-reduced-motion:no-preference){
   .dial-tick i.is-lit {transition:background-color .12s ease-out,box-shadow .16s ease-out}
 }
-.dock-info #album-count {
-  display:block;
-  line-height:1.4;
-  font-variant-numeric:tabular-nums;
-  white-space:nowrap;
-}
-.native-mobile .dock-heading {margin-bottom:22px}
-.native-mobile .album-stage {--card-center:calc(var(--dock-w)*.64 + 20px)}
-.native-mobile .dock-zone {height:calc(var(--dock-w)*1.24 + 166px)}
-.native-mobile .dock-info {top:calc(var(--dock-w)*1.24 + 60px)}
