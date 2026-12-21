@@ -97,10 +97,10 @@ window.archiveMotion = (() => {
       container.classList.remove('awaiting-image');
       image.removeEventListener('load', ready);
     }
-    image.addEventListener('error', failed, {once:true});
-    if (image.complete) {
+    if (!youtube) image.addEventListener('error', failed, {once:true});
+    if (image.complete && (image.getAttribute('src') || image.getAttribute('srcset'))) {
       if (image.naturalWidth) ready();
-      else failed();
+      else if (!youtube) failed();
     }
   }
 
