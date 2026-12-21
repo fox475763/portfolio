@@ -534,33 +534,6 @@ function handleRoute(){
   }).catch(()=>{});
 }
 // Auto-advance only the current, visible surface. Direct input always gets priority.
-const firstTips=new Set();
-let shownTip=null,tipTimer=0;
-function rememberTip(key){
-  if(firstTips.has(key))return false;
-  firstTips.add(key);
-  try{
-    const storageKey='archive-first-tip-'+key;
-    if(localStorage.getItem(storageKey))return false;
-    localStorage.setItem(storageKey,'1');
-  }catch{} // Private browsing still gets a once-per-page hint.
-  return true;
-}
-function hideTip(){
-  clearTimeout(tipTimer);
-  if(shownTip)shownTip.hidden=true;
-  shownTip=null;
-}
-function showTip(key,selector){
-  if(!rememberTip(key))return;
-  hideTip();
-  shownTip=$(selector);
-  shownTip.hidden=false;
-  tipTimer=setTimeout(hideTip,6400);
-}
-const playButtons={dock:$('#album-autoplay'),work:$('#work-autoplay')};
-for(const button of Object.values(playButtons))button.lang='ko';
-const playOverrides={dock:null,work:null};
 const heldPointer=new Set();
 let heldTouch=false;
 function playSurface(){
@@ -568,17 +541,16 @@ function playSurface(){
   if(!home.hidden&&dockReady&&N>1)return 'dock';
   return null;
 }
-const enabled=surface=>playOverrides[surface]??!reduced.matches;
 function isKeyboardReading(){
   const active=document.activeElement;
-  return active?.matches(':focus-visible:not(.archive-autoplay-toggle)')&&
+  return active?.matches(':focus-visible')&&
     !!active.closest('.album-card,.dial-knob,.work-card,.work-actions');
 }
 const autoplay=window.archiveAutoplay.create({
   delay:()=>playSurface()==='dock'?2000:5000,
   allowed:()=>{
     const surface=playSurface();
-    return !!surface&&!document.hidden&&enabled(surface)&&!heldPointer.size&&!heldTouch&&!isKeyboardReading();
+    return !!surface&&!document.hidden&&!reduced.matches&&!heldPointer.size&&!heldTouch&&!isKeyboardReading();
   },
   busy:()=>document.documentElement.classList.contains('album-flow')||
     (playSurface()==='dock'
@@ -603,31 +575,10 @@ const autoplay=window.archiveAutoplay.create({
     return n<currentWorks.length-1;
   }
 });
-function syncAutoplay(){
-  const surface=playSurface();
-  // Show the controls as soon as their respective reel is available.
-  playButtons.dock.hidden=N<2;
-  playButtons.work.hidden=activeRoute!=='album'||currentWorks.length<2;
-  for(const [name,button] of Object.entries(playButtons)){
-    button.textContent=enabled(name)?'자동 넘김 끄기':'자동 넘김 켜기';
-  }
-  if(!document.hidden){
-    if(surface==='dock')showTip('dial','#first-dial-tip');
-    else if(surface==='work'&&nativeMobile)showTip('work-mobile','#first-work-tip');
-  }
-  autoplay.restart();
-}
-for(const [name,button] of Object.entries(playButtons)){
-  button.addEventListener('click',()=>{
-    playOverrides[name]=!enabled(name);
-    syncAutoplay();
-  });
-}
 if(typeof IntersectionObserver==='function'){
   new IntersectionObserver(([entry])=>{
     dockReady=entry.isIntersecting&&entry.intersectionRatio>=.65;
-    if(!dockReady&&shownTip===$('#first-dial-tip'))hideTip();
-    syncAutoplay();
+    autoplay.restart();
   },{threshold:[0,.65]}).observe($('#album-dial'));
 }else dockReady=true;
 const passiveCapture={capture:true,passive:true};
@@ -647,21 +598,16 @@ for(const type of ['wheel','keydown','scroll'])addEventListener(type,activeInput
 document.addEventListener('focusin',activeInput);
 document.addEventListener('focusout',()=>queueMicrotask(activeInput));
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){heldPointer.clear();heldTouch=false;hideTip()}
-  syncAutoplay();
+  if(document.hidden){heldPointer.clear();heldTouch=false}
+  autoplay.restart();
 });
 addEventListener('blur',()=>{heldPointer.clear();heldTouch=false;autoplay.stop()});
-addEventListener('focus',syncAutoplay);
-function onReducedChange(){
-  playOverrides.dock=playOverrides.work=null;
-  syncAutoplay();
-}
-if(reduced.addEventListener)reduced.addEventListener('change',onReducedChange);
-else if(reduced.addListener)reduced.addListener(onReducedChange);
+addEventListener('focus',autoplay.restart);
+if(reduced.addEventListener)reduced.addEventListener('change',autoplay.restart);
+else if(reduced.addListener)reduced.addListener(autoplay.restart);
 function route(options){
-  hideTip();
   renderRoute(options);
-  syncAutoplay();
+  autoplay.restart();
 }
 $('.intro-link').addEventListener('click',e=>{e.preventDefault();history.pushState(null,'','#albums');activeRoute='albums';snapHome(Math.max(0,albumSection.offsetTop-(nativeMobile?68:0)))});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&home.hidden&&!e.defaultPrevented)location.hash=activeRoute==='project'?projectBack.slice(1):'albums'});addEventListener('hashchange',handleRoute);route();
@@ -714,7 +660,7 @@ function syncMobileMode(){
   phase=targetPhase=boundAlbum(Math.round(phase));phaseV=0;dockInfoIndex=-2;if(nativeMobile)scrollRail.hidden=true;measureDock();wakeDock();
   if(activeRoute==='album'&&currentAlbum){const index=Math.max(0,workIndex);drawAlbum(currentAlbum,index)}
   else if(activeRoute==='albums'){window.scrollTo({top:Math.max(0,albumSection.offsetTop-(nativeMobile?68:0)),behavior:'auto'});}
-  scheduleRail();syncAutoplay();
+  scheduleRail();autoplay.restart();
 }
 if(typeof mobileMedia.addEventListener==='function')mobileMedia.addEventListener('change',syncMobileMode);else if(typeof mobileMedia.addListener==='function')mobileMedia.addListener(syncMobileMode);
 
