@@ -91,8 +91,8 @@
 
 /* Soften the visible ends of the album strip, not the surrounding captions. */
 html:not(.native-mobile) .album-rail {
-  inset-inline: max(0px, calc(50% - 2 * var(--dock-w) - 1.5 * var(--dock-gap)));
-  --dock-fade: clamp(36px, 7vw, 105px);
+  inset-inline: max(0px, calc(50% - 2.5 * var(--dock-w) - 2 * var(--dock-gap) - 10px));
+  --dock-fade: clamp(26px, 3.5vw, 64px);
   --dock-mask: linear-gradient(to right,
     transparent, #000 var(--dock-fade), #000 calc(100% - var(--dock-fade)), transparent);
   clip-path: inset(0);
@@ -100,15 +100,16 @@ html:not(.native-mobile) .album-rail {
   mask-image: var(--dock-mask);
 }
 
-/* Center the copy and artwork as one desktop group rather than in separate columns. */
+/* Center the copy within the space left of the artwork; keep the artwork in place. */
 @media (min-width:761px) {
   html:not(.native-mobile) .work-stage {
     --work-copy-w: min(28vw, 365px);
     --work-layout-gap: clamp(24px, 5vw, 88px);
     --work-copy-x: max(var(--edge), calc((100% - var(--work-copy-w) - var(--work-layout-gap) - var(--work-w)) / 2));
     --work-rail-x: calc(var(--work-copy-x) + var(--work-copy-w) + var(--work-layout-gap) / 2);
+    --work-copy-center: calc((var(--work-rail-x) + var(--work-layout-gap) / 2) / 2);
   }
-  html:not(.native-mobile) .work-info {left:var(--work-copy-x);width:var(--work-copy-w)}
+  html:not(.native-mobile) .work-info {left:max(var(--edge), calc(var(--work-copy-center) - var(--work-copy-w) / 2));width:var(--work-copy-w)}
   html:not(.native-mobile) .work-rail {
     left:var(--work-rail-x);
     right:auto;
@@ -116,4 +117,116 @@ html:not(.native-mobile) .album-rail {
   }
   html:not(.native-mobile) .work-card {left:50%}
   html:not(.native-mobile) .work-empty {left:calc(var(--work-rail-x) + (var(--work-w) + var(--work-layout-gap)) / 2)}
+}
+
+/* Album covers are framed as five-up on desktop, with room for each edge to fade. */
+html:not(.native-mobile) .album-stage {
+  --dock-w:clamp(88px, min(15vw, 29svh), 200px);
+  --card-center:calc(var(--dock-w) / 2 + clamp(16px, 3svh, 32px));
+}
+html:not(.native-mobile) .dock-zone {top:max(172px, 27svh)}
+html:not(.native-mobile) .dock-info {
+  top:calc(var(--card-center) + var(--dock-w) / 2 + clamp(38px, 5.6svh, 56px));
+}
+.album-card .album-band {justify-content:center}
+.dock-info,.native-mobile .dock-info {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  column-gap:clamp(16px, 3vw, 40px);
+  align-items:center;
+  width:min(calc(100% - 2 * var(--edge)), 430px);
+  text-align:left;
+}
+.dock-copy {min-width:0}
+.dock-info #album-title {overflow-wrap:anywhere}
+.archive-dial {
+  --dial-size:clamp(76px, 9.6svh, 97px);
+  display:grid;
+  place-items:center;
+  gap:5px;
+  width:max-content;
+  color:var(--ink);
+  pointer-events:auto;
+  user-select:none;
+}
+.archive-dial[hidden] {display:none}
+.dial-knob {
+  position:relative;
+  isolation:isolate;
+  width:var(--dial-size);
+  aspect-ratio:1;
+  border-radius:50%;
+  outline-offset:3px;
+  cursor:grab;
+  touch-action:none;
+  -webkit-touch-callout:none;
+}
+.dial-knob.is-turning {cursor:grabbing}
+.dial-knob:focus-visible {outline:1px solid var(--ink)}
+.dial-knob::before {
+  content:"";
+  position:absolute;
+  inset:1px;
+  border-radius:50%;
+  background:repeating-conic-gradient(from -1deg,#65655f85 0deg 1.5deg,transparent 1.5deg 10deg);
+  -webkit-mask-image:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));
+  mask-image:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));
+  pointer-events:none;
+}
+.dial-face {
+  position:absolute;
+  inset:9%;
+  border-radius:50%;
+  border:1px solid #454640;
+  background:linear-gradient(145deg,#fff 0%,#f4f4ef 78%);
+  box-shadow:0 3px 0 #5b5b55,0 7px 11px #2527212d,inset 0 0 0 1px #fff;
+  pointer-events:none;
+}
+.dial-needle {
+  position:absolute;
+  inset:0;
+  transform:rotate(var(--dial-turn,-37deg));
+}
+.dial-needle::after {
+  content:"";
+  position:absolute;
+  top:16%;
+  left:50%;
+  width:3px;
+  height:11%;
+  border-radius:4px;
+  background:#383934;
+  transform:translateX(-50%);
+}
+.dial-readout {
+  font-size:10px;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.045em;
+  line-height:1.4;
+  white-space:nowrap;
+  color:var(--sub);
+}
+.work-dial {
+  position:absolute;
+  bottom:clamp(15px, 3svh, 32px);
+  left:max(calc(var(--edge) + var(--work-copy-w) / 2), var(--work-copy-center));
+  transform:translateX(-50%);
+  z-index:6;
+  --dial-size:clamp(58px, 8.2svh, 82px);
+}
+@media(max-height:675px) {
+  html:not(.native-mobile) .dock-zone {top:max(126px, 25svh)}
+}
+.native-mobile .album-dial {--dial-size:clamp(57px, 10svh, 76px)}
+.native-mobile .work-dial {
+  --dial-size:54px;
+  left:auto;
+  right:var(--edge);
+  bottom:max(9px,env(safe-area-inset-bottom));
+  transform:none;
+  gap:3px;
+}
+.native-mobile .work-dial .dial-readout {font-size:9px}
+@media(orientation:landscape) and (max-height:600px) {
+  .native-mobile .work-dial {--dial-size:46px}
 }
