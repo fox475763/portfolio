@@ -88,3 +88,32 @@
     user-select:none;
   }
 }
+
+/* Soften the visible ends of the album strip, not the surrounding captions. */
+html:not(.native-mobile) .album-rail {
+  inset-inline: max(0px, calc(50% - 2 * var(--dock-w) - 1.5 * var(--dock-gap)));
+  --dock-fade: clamp(36px, 7vw, 105px);
+  --dock-mask: linear-gradient(to right,
+    transparent, #000 var(--dock-fade), #000 calc(100% - var(--dock-fade)), transparent);
+  clip-path: inset(0);
+  -webkit-mask-image: var(--dock-mask);
+  mask-image: var(--dock-mask);
+}
+
+/* Center the copy and artwork as one desktop group rather than in separate columns. */
+@media (min-width:761px) {
+  html:not(.native-mobile) .work-stage {
+    --work-copy-w: min(28vw, 365px);
+    --work-layout-gap: clamp(24px, 5vw, 88px);
+    --work-copy-x: max(var(--edge), calc((100% - var(--work-copy-w) - var(--work-layout-gap) - var(--work-w)) / 2));
+    --work-rail-x: calc(var(--work-copy-x) + var(--work-copy-w) + var(--work-layout-gap) / 2);
+  }
+  html:not(.native-mobile) .work-info {left:var(--work-copy-x);width:var(--work-copy-w)}
+  html:not(.native-mobile) .work-rail {
+    left:var(--work-rail-x);
+    right:auto;
+    width:calc(var(--work-w) + var(--work-layout-gap));
+  }
+  html:not(.native-mobile) .work-card {left:50%}
+  html:not(.native-mobile) .work-empty {left:calc(var(--work-rail-x) + (var(--work-w) + var(--work-layout-gap)) / 2)}
+}
