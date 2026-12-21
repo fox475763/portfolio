@@ -44,14 +44,33 @@
         new Set(projects.map(p => p.id)).size !== projects.length) throw Error('Invalid projects');
     return {version:1,albums:albums.map(({id,title,desc,art})=>({id,title,desc,art})),projects};
   }
-  function addAlbum(catalog, title, desc, uuid) {
+  function albumFields(catalog, title, desc, exceptId) {
     title = title.trim();
     desc = desc.trim();
     if (!title || title.length > 60 || desc.length > 180) throw Error('앨범 이름과 설명 길이를 확인하세요.');
+    if (catalog.albums.some(a=>a.id!==exceptId && titleKey(a.title)===titleKey(title))) throw Error('이미 같은 이름의 앨범이 있어요.');
+    return {title,desc};
+  }
+  function addAlbum(catalog, title, desc, uuid) {
+    ({title,desc} = albumFields(catalog,title,desc));
     if (catalog.albums.length >= maxAlbums) throw Error('앨범은 최대 30개까지 만들 수 있어요.');
-    if (catalog.albums.some(a=>titleKey(a.title)===titleKey(title))) throw Error('이미 같은 이름의 앨범이 있어요.');
     const id = 'album-' + uuid;
     return read({...catalog,albums:[...catalog.albums,{id,title,desc,art:'popup-art'}]});
+  }
+  function editAlbum(catalog, id, title, desc) {
+    if (!catalog.albums.some(a=>a.id===id)) throw Error('앨범을 찾을 수 없어요.');
+    const fields = albumFields(catalog,title,desc,id);
+    return read({...catalog,albums:catalog.albums.map(a=>a.id===id?{...a,...fields}:a)});
+  }
+  function moveAlbum(catalog, id, direction) {
+    const index = catalog.albums.findIndex(a=>a.id===id);
+    if (index < 0) throw Error('앨범을 찾을 수 없어요.');
+    if (direction!==1 && direction!==-1) throw Error('이동 방향을 확인하세요.');
+    const next = index + direction;
+    if (next < 0 || next >= catalog.albums.length) return catalog;
+    const albums = [...catalog.albums];
+    [albums[index],albums[next]] = [albums[next],albums[index]];
+    return read({...catalog,albums});
   }
   function removeAlbum(catalog, id, moveTo) {
     const albums = catalog.albums.filter(a=>a.id!==id);
@@ -63,7 +82,7 @@
       ? {...p,categories:[...new Set(p.categories.map(c=>c===id?moveTo:c))]} : p);
     return read({...catalog,albums,projects});
   }
-  const api = {read, addAlbum, removeAlbum, previewPage};
+  const api = {read, addAlbum, editAlbum, moveAlbum, removeAlbum, previewPage};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.archiveCatalog = api;
 })(globalThis);

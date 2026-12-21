@@ -83,8 +83,9 @@
 .protected-count{font-variant-numeric:tabular-nums}
 @media print{.protected-gallery:has(.pdf-preview):not(:has(.png-attachment)),.pdf-preview,.protected-note{display:none!important}}
 
-/* Let the work carousel handle a vertical swipe from its text as well as the rail. */
-.native-mobile #work-current{pointer-events:auto;touch-action:pan-x pinch-zoom}
+/* The full mobile reel, including its caption and bottom padding, handles vertical swipes. */
+.native-mobile #work-stage,.native-mobile #work-rail {touch-action:pan-x pinch-zoom}
+.native-mobile #work-current {pointer-events:auto}
 
 /* iOS photo callouts can appear before a normal contextmenu event. On touch-first
    screens, send taps and swipes to the wrapper, not the image itself. */
@@ -260,8 +261,9 @@ html:not(.native-mobile) .album-rail {
 .dial-knob {
   position:relative;
   isolation:isolate;
-  width:calc(var(--dial-size) * .92);
-  aspect-ratio:1;
+  --knob-size:calc(var(--dial-size) * .92);
+  width:var(--knob-size);
+  height:var(--knob-size);
   border-radius:50%;
   outline-offset:3px;
   cursor:grab;
@@ -273,32 +275,19 @@ html:not(.native-mobile) .album-rail {
 
 .dial-face {
   position:absolute;
-  inset:9%;
-  border-radius:50%;
-  /* No directional shadow: the rim is equally wide and dark all the way around. */
-  background:#777873;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  transform-origin:center;
   pointer-events:none;
 }
-.dial-cap {
-  position:absolute;
-  inset:3%;
-  border-radius:50%;
-  background:var(--paper);
-}
+.dial-bevel-paper {stop-color:var(--paper)}
+.dial-cap {fill:var(--paper)}
 .dial-needle {
-  position:absolute;
-  inset:0;
+  transform-box:view-box;
+  transform-origin:50% 50%;
   transform:rotate(var(--dial-turn,-120deg));
-}
-.dial-needle-mark {
-  position:absolute;
-  top:16%;
-  left:50%;
-  width:3px;
-  height:11%;
-  border-radius:4px;
-  background:#383934;
-  transform:translateX(-50%);
 }
 .dial-readout {
   font-size:10px;
@@ -399,7 +388,6 @@ html.album-flow::view-transition-new(album-flow-cover) {animation:album-flow-in 
   html:not(.native-mobile) #album-dial :is(.dial-readout,.dial-album-title) {--dial-side-gap:var(--space-4)}
   html:not(.native-mobile) #album-dial .dial-readout {left:calc(100% + var(--dial-side-gap));font-size:var(--type-label)}
   html:not(.native-mobile) #album-dial .dial-album-title {right:calc(100% + var(--dial-side-gap));font-size:calc(20 * var(--u));max-width:calc(220 * var(--u))}
-  html:not(.native-mobile) .dial-needle-mark {width:calc(3 * var(--u))}
   html:not(.native-mobile) .dial-tick i {width:calc(1.5 * var(--u))}
   html:not(.native-mobile) #album-stage .album-footer {padding:var(--space-6) var(--space-4) var(--space-3)}
   html:not(.native-mobile) .album-footer .album-contact {margin-top:var(--space-4);font-size:calc(12 * var(--u))}
@@ -440,4 +428,24 @@ html.album-flow::view-transition-new(album-flow-cover) {animation:album-flow-in 
     content-visibility:auto;
     contain-intrinsic-size:auto 460px;
   }
+}
+
+/* Brief, input-driven feedback only; no idle animation or touch hover. */
+@media(prefers-reduced-motion:no-preference){
+  .dial-face,.album-front {transition:scale .24s var(--ease)}
+  .dial-knob.is-turning .dial-face,.album-card:active .album-front {scale:.965}
+  .work-card>.visual {transition:scale .25s var(--ease)}
+  .work-card:active>.visual {scale:.985}
+  :is(.shell-header a,.work-actions a,.detail-page .back-link,.detail-next a,.about-page .action-link) {
+    transition:opacity .2s ease,translate .24s var(--ease);
+  }
+  :is(.shell-header a,.work-actions a,.detail-page .back-link,.detail-next a,.about-page .action-link):active {
+    opacity:.64;translate:0 2px;
+  }
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .work-card.current:is(:hover,:focus-visible)>.visual {scale:1.014}
+  .shell-header a:is(:hover,:focus-visible) {translate:0 -2px}
+  .detail-next a:is(:hover,:focus-visible) {translate:4px 0}
+  .about-page .action-link:is(:hover,:focus-visible) {translate:2px -2px}
 }

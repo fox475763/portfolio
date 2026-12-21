@@ -559,10 +559,38 @@ function setAlbums(items){
     if(choices.some(o=>o.value===previous))select.value=previous;
   }
 }
-function redrawAlbumManager(preferred){
+function redrawAlbumManager(preferred,{keepFields=false,deleteId=preferred}={}){
+  const picker=$('edit-album-picker');
+  picker.replaceChildren(...albumList.map((a,i)=>option(a.id,String(i+1).padStart(2,'0')+' · '+a.title)));
+  if(albums.includes(preferred))picker.value=preferred;
+  drawAlbumEditor(keepFields);
   $('delete-album').replaceChildren(...albumList.map(a=>option(a.id,a.title)));
-  if(albums.includes(preferred))$('delete-album').value=preferred;
+  if(albums.includes(deleteId))$('delete-album').value=deleteId;
   drawAlbumRemoval();
+}
+function drawAlbumEditor(keepFields=false){
+  const index=albums.indexOf($('edit-album-picker').value);
+  const album=albumList[index];
+  if(!album)return;
+  if(!keepFields){
+    $('edit-album-title').value=album.title;
+    $('edit-album-desc').value=album.desc;
+  }
+  $('album-order-position').textContent=(index+1)+' / '+albums.length;
+  $('album-move-up').disabled=index===0;
+  $('album-move-down').disabled=index===albums.length-1;
+}
+function moveManagedAlbum(direction,button){
+  const picker=$('edit-album-picker'), id=picker.value;
+  try{
+    const next=catalogApi.moveAlbum(makeCatalog(),id,direction);
+    if(next.albums===albumList)return;
+    const deleteId=$('delete-album').value;
+    acceptAlbumChange(next);
+    redrawAlbumManager(id,{keepFields:true,deleteId});
+    if(button.disabled)picker.focus();
+    albumMessage('‘'+names[id]+'’ 앨범을 '+(albums.indexOf(id)+1)+'번째로 옮겼어요.');
+  }catch(e){albumMessage(e.message,true);}
 }
 function drawAlbumRemoval(){
   const id=$('delete-album').value;
@@ -597,6 +625,19 @@ $('manage-albums').onclick=()=>{
   $('album-manager').showModal();
 };
 $('close-album-manager').onclick=()=>$('album-manager').close();
+$('edit-album-picker').onchange=()=>{drawAlbumEditor();albumMessage('');};
+$('album-move-up').onclick=e=>moveManagedAlbum(-1,e.currentTarget);
+$('album-move-down').onclick=e=>moveManagedAlbum(1,e.currentTarget);
+$('album-edit-form').onsubmit=e=>{
+  e.preventDefault();
+  const id=$('edit-album-picker').value;
+  try{
+    const next=catalogApi.editAlbum(makeCatalog(),id,$('edit-album-title').value,$('edit-album-desc').value);
+    acceptAlbumChange(next);
+    redrawAlbumManager(id);
+    albumMessage('앨범 이름과 설명을 저장했어요. 공개 사이트에는 ‘사이트 반영’ 후 적용돼요.');
+  }catch(e){albumMessage(e.message,true);}
+};
 $('delete-album').onchange=drawAlbumRemoval;
 $('move-album').onchange=()=>{$('confirm-delete-album').disabled=!$('move-album').value;};
 $('add-album').onclick=()=>{

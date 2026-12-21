@@ -122,12 +122,13 @@ function counter(id,prefix,value,suffix,dir) {
 }
 function info(i) {
   if(i===dockInfoIndex)return;
+  const direction=dockInfoIndex<0?0:Math.sign(i-dockInfoIndex);
   dockInfoIndex=i;
   const a=albums[i],n=albumWorks(a).length;
   $('#dial-album-title').textContent=a.title;
   $('#album-ko').textContent=a.desc;
-  $('#album-count').textContent=n+(n===1?' work':' works');
-  if(!nativeMobile)motion?.reveal([$('#album-ko')]);
+  counter('#album-count','',String(n),n===1?' work':' works',nativeMobile?0:direction);
+  if(direction&&!nativeMobile)motion?.reveal([$('#album-ko')]);
 }
 function paintDock(t,force=false){
   dockRAF=0;
@@ -317,7 +318,7 @@ workRail.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button
 workRail.addEventListener('pointermove',e=>{if(!workDrag||e.pointerId!==workDrag.id)return;const dy=e.clientY-workDrag.y;if(!workDrag.moved&&Math.abs(dy)>6){workDrag.moved=true;workDrag.start=workPosition;try{workRail.setPointerCapture(e.pointerId)}catch{}}if(workDrag.moved)gotoWork(workDrag.start-dy/Math.max(45,workSpacing*.75));});
 function finishWorkDrag(e){if(!workDrag||e.pointerId!==workDrag.id)return;if(workDrag.moved){workSuppress=performance.now()+300;const dy=e.clientY-workDrag.y;const goal=Math.abs(dy)>18&&Math.round(workTarget)===Math.round(workDrag.start)?Math.round(workDrag.start)-Math.sign(dy):Math.round(workTarget);gotoWork(e.type==='pointerup'?goal:Math.round(workTarget))}workDrag=null}
 workRail.addEventListener('pointerup',finishWorkDrag);workRail.addEventListener('pointercancel',finishWorkDrag);workRail.addEventListener('lostpointercapture',finishWorkDrag);addEventListener('pointerup',finishWorkDrag);
-workRail.addEventListener('click',e=>{if(performance.now()<workSuppress){e.preventDefault();e.stopImmediatePropagation()}},true);
+workStage.addEventListener('click',e=>{if(e.detail&&performance.now()<workSuppress){e.preventDefault();e.stopImmediatePropagation()}},true);
 // Native touch events complement mouse/pen Pointer Events. No pointer capture is needed for touch.
 function bindSwipe(el,axis,begin,move,end,acceptStart=()=>true){
  let gesture=null;
@@ -359,7 +360,7 @@ bindSwipe(zone,'x',g=>{
 bindSwipe(workStage,'y',g=>{if(activeRoute!=='album')return;workDrag={moved:true,id:-1};g.start=workPosition;workTarget=workPosition;workV=0;},
  g=>{if(activeRoute==='album'&&workDrag?.id===-1)gotoWork(g.start-g.delta/Math.max(45,workSpacing*.72))},
  (g,cancelled)=>{if(workDrag?.id!==-1)return;workSuppress=performance.now()+350;workDrag=null;const momentum=!cancelled&&performance.now()-g.time<100?Math.max(-1.25,Math.min(1.25,-g.velocity*140/Math.max(45,workSpacing*.72))):0;let next=Math.round(workTarget+momentum);if(!cancelled&&Math.abs(g.delta)>16&&next===Math.round(g.start))next-=Math.sign(g.delta);gotoWork(next)},
- target=>target instanceof Element&&!!target.closest(nativeMobile?'#work-rail,#work-current':'#work-rail'));
+ target=>currentWorks.length>1&&target instanceof Element&&(nativeMobile||!!target.closest('#work-rail')));
 zone.addEventListener('dragstart',e=>e.preventDefault());workRail.addEventListener('dragstart',e=>e.preventDefault());
 let pageScrollFrame=0,pageScrollTarget=0,pageScrollTime=0;
 function cancelPageScroll(){if(pageScrollFrame)cancelAnimationFrame(pageScrollFrame);pageScrollFrame=0;pageScrollTime=0}
@@ -423,7 +424,7 @@ let a=albums.find(a=>a.id===id),p=projects.find(p=>p.id===decoded);
 const missing=(type==='album'&&!a)||(type==='project'&&!p)||!['home','albums','album','project','index','about'].includes(type);
 const routeStatus=$('#route-status');routeStatus.hidden=!missing;
 routeStatus.textContent=missing?'페이지를 찾을 수 없어 전체 작품 목록을 표시합니다.':'';
-if(missing)type='index';const previous=activeRoute,isHome=['home','albums'].includes(type);if(!home.hidden&&!isHome)homeY=scrollY;if(previous==='album'&&currentAlbum){albumPositions.set(currentAlbum.id,Math.round(workTarget));if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}}if(!isHome){hoverX=null;drag=null;zone.classList.remove('dragging');if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}}home.hidden=!isHome;$('#album-page').hidden=type!=='album';$('#index-page').hidden=type!=='index';$('#about-page').hidden=type!=='about';$('#detail-page').hidden=type!=='project';document.body.classList.toggle('detail-mode',type==='project');document.documentElement.classList.toggle('album-locked',type==='album');activeRoute=type;document.title=(type==='album'?a.title+' — ':type==='project'?p.title+' — ':'')+'Minseok Chae — Personal Archive';if(type!=='project'){releaseLocalPlayer();$('#detail-page').replaceChildren();}if(isHome){if(type==='home')window.scrollTo({top:0,behavior:'instant'});else window.scrollTo({top:Math.max(0,albumSection.offsetTop-(nativeMobile?68:0),homeY),behavior:nativeMobile?'auto':'instant'});measureDock();if(!sharedFlow&&previous!=='home'&&previous!=='albums')enter(type==='albums'?stage:$('.intro-inner'));return}window.scrollTo({top:0,behavior:'instant'});if(type==='album'){const restore=previous==='project'?albumPositions.get(a.id)||0:0;drawAlbum(a,restore);if(!sharedFlow){enter($('.album-context'));enter($('#work-rail'))}}else if(type==='index'){drawIndex();motion?.page(type,$('#index-page'));enter($('#index-page'))}else if(type==='about'){motion?.page(type,$('#about-page'));enter($('#about-page'))}else if(type==='project'){detailAlbum=albums.find(a=>a.id===requestedAlbum&&p.categories.includes(a.id))||albums.find(a=>p.categories.includes(a.id))||null;projectBack=detailAlbum?'#album/'+detailAlbum.id:'#index';renderDetail(p);if(!sharedFlow)motion?.page(type,$('#detail-page'));const media=$('.detail-media');const next=$('.detail-next a:last-child');if(next&&next.href.includes('#project/')&&detailAlbum)next.href+='?album='+detailAlbum.id;if(!sharedFlow)enter(media)}}
+if(missing)type='index';motion?.watchSections();const previous=activeRoute,isHome=['home','albums'].includes(type);if(!home.hidden&&!isHome)homeY=scrollY;if(previous==='album'&&currentAlbum){albumPositions.set(currentAlbum.id,Math.round(workTarget));if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}}if(!isHome){hoverX=null;drag=null;zone.classList.remove('dragging');if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}}home.hidden=!isHome;$('#album-page').hidden=type!=='album';$('#index-page').hidden=type!=='index';$('#about-page').hidden=type!=='about';$('#detail-page').hidden=type!=='project';document.body.classList.toggle('detail-mode',type==='project');document.documentElement.classList.toggle('album-locked',type==='album');activeRoute=type;document.title=(type==='album'?a.title+' — ':type==='project'?p.title+' — ':'')+'Minseok Chae — Personal Archive';if(type!=='project'){releaseLocalPlayer();$('#detail-page').replaceChildren();}if(isHome){if(type==='home')window.scrollTo({top:0,behavior:'instant'});else window.scrollTo({top:Math.max(0,albumSection.offsetTop-(nativeMobile?68:0),homeY),behavior:nativeMobile?'auto':'instant'});measureDock();if(!sharedFlow&&previous!=='home'&&previous!=='albums')enter(type==='albums'?stage:$('.intro-inner'));return}window.scrollTo({top:0,behavior:'instant'});if(type==='album'){const restore=previous==='project'?albumPositions.get(a.id)||0:0;drawAlbum(a,restore);if(!sharedFlow){enter($('.album-context'));enter($('#work-rail'))}}else if(type==='index'){drawIndex();motion?.page(type,$('#index-page'));motion?.watchSections($('#index-page'));enter($('#index-page'))}else if(type==='about'){motion?.page(type,$('#about-page'));enter($('#about-page'))}else if(type==='project'){detailAlbum=albums.find(a=>a.id===requestedAlbum&&p.categories.includes(a.id))||albums.find(a=>p.categories.includes(a.id))||null;projectBack=detailAlbum?'#album/'+detailAlbum.id:'#index';renderDetail(p);motion?.watchSections($('#detail-page'));if(!sharedFlow)motion?.page(type,$('#detail-page'));const media=$('.detail-media');const next=$('.detail-next a:last-child');if(next&&next.href.includes('#project/')&&detailAlbum)next.href+='?album='+detailAlbum.id;if(!sharedFlow)enter(media)}}
 // The dock, work reel and detail view share one canvas. Keep stable hash
 // links while giving the cover a continuous path between related views.
 let archiveTransition=null, flowVersion=0, fallbackMotion=[], projectReturnFocus=null;

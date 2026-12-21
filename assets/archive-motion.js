@@ -122,6 +122,27 @@ window.archiveMotion = (() => {
     }
   }
   arrows(document);
+  // Small, one-time section entrances on desktop. Touch keeps native scrolling.
+  let sectionObserver;
+  const introduced = new WeakSet();
+  function watchSections(root) {
+    sectionObserver?.disconnect();
+    sectionObserver = null;
+    if (!root || !pointer.matches || reduced.matches || typeof IntersectionObserver !== 'function') return;
+    sectionObserver = new IntersectionObserver((entries,observer)=>{
+      for (const {target,isIntersecting} of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        if (target.closest('[hidden]') || introduced.has(target)) continue;
+        introduced.add(target);
+        play(target,[{opacity:.80,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:360});
+      }
+    },{threshold:.12});
+    const selector=root.id==='index-page'?'.index-group>h2':'.detail-section>h2,.detail-next';
+    for (const node of root.querySelectorAll(selector)) {
+      if (!introduced.has(node)) sectionObserver.observe(node);
+    }
+  }
   function page(type,root) {
     arrows(root);
     if(type==='about') reveal(root.querySelectorAll('h1,.about-profile-name,.about-copy,.about-row'));
@@ -130,5 +151,5 @@ window.archiveMotion = (() => {
       root.querySelectorAll('.description-photo-figure img').forEach(image=>loading(image));
     }
   }
-  return {stack,number,reveal,loading,page};
+  return {stack,number,reveal,loading,page,watchSections};
 })();

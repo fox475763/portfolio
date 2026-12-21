@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {read,addAlbum,removeAlbum}=require('../assets/archive-catalog.js');
+const {read,addAlbum,editAlbum,moveAlbum,removeAlbum}=require('../assets/archive-catalog.js');
 const source=require('../works.json');
 const projects=Array.isArray(source)?source:source.projects;
 const catalog=read(source);
@@ -31,4 +31,26 @@ test('rejects ambiguous project IDs and malformed gallery data',()=>{
   const data=[{id:'one',title:'One',categories:['3d']}];
   assert.throws(()=>read([...data,...data]),/projects/);
   assert.throws(()=>read([{...data[0],sections:[{title:'Output',images:[null]}]}]),/projects/);
+});
+
+test('editing an album keeps its URL, cover style, and project assignments',()=>{
+  const a=catalog.albums[0], b=catalog.albums[1];
+  const next=editAlbum(catalog,a.id,'  애니메이션  ','  작업 노트 ');
+  assert.deepEqual(next.albums[0],{...a,title:'애니메이션',desc:'작업 노트'});
+  assert.deepEqual(next.albums.slice(1),catalog.albums.slice(1));
+  assert.strictEqual(next.projects,catalog.projects);
+  assert.deepEqual(editAlbum(catalog,a.id,a.title,a.desc),catalog);
+  assert.throws(()=>editAlbum(catalog,a.id,b.title.toUpperCase(),' '),/이미/);
+  assert.throws(()=>editAlbum(catalog,a.id,'  ',' '),/이름/);
+  assert.throws(()=>editAlbum(catalog,'missing','new name',' '),/찾을 수/);
+});
+test('reordering swaps neighboring albums without changing work data',()=>{
+  const ids=catalog.albums.map(a=>a.id),[a,b,...rest]=ids;
+  const next=moveAlbum(catalog,b,-1);
+  assert.deepEqual(next.albums.map(a=>a.id),[b,a,...rest]);
+  assert.strictEqual(next.projects,catalog.projects);
+  assert.deepEqual(moveAlbum(next,b,1),catalog);
+  assert.strictEqual(moveAlbum(catalog,a,-1),catalog);
+  assert.strictEqual(moveAlbum(catalog,ids.at(-1),1),catalog);
+  assert.throws(()=>moveAlbum(catalog,a,0),/이동 방향/);
 });
