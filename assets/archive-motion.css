@@ -71,3 +71,20 @@
 .protected-paging button:disabled{opacity:.4;cursor:default}
 .protected-count{font-variant-numeric:tabular-nums}
 @media print{.protected-gallery:has(.pdf-preview):not(:has(.png-attachment)),.pdf-preview,.protected-note{display:none!important}}
+
+/* Let the work carousel handle a vertical swipe from its text as well as the rail. */
+.native-mobile #work-current{pointer-events:auto;touch-action:pan-x pinch-zoom}
+
+/* iOS photo callouts can appear before a normal contextmenu event. On touch-first
+   screens, send taps and swipes to the wrapper, not the image itself. */
+:is(img.cover-image,#detail-page .description-photo-figure img,#detail-page img.png-attachment){
+  -webkit-touch-callout:none;
+  -webkit-user-drag:none;
+}
+@media (hover:none) and (pointer:coarse){
+  :is(img.cover-image,#detail-page .description-photo-figure img,#detail-page img.png-attachment){
+    pointer-events:none;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+}

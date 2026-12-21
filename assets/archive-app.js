@@ -170,12 +170,12 @@ function finishWorkDrag(e){if(!workDrag||e.pointerId!==workDrag.id)return;if(wor
 workRail.addEventListener('pointerup',finishWorkDrag);workRail.addEventListener('pointercancel',finishWorkDrag);workRail.addEventListener('lostpointercapture',finishWorkDrag);addEventListener('pointerup',finishWorkDrag);
 workRail.addEventListener('click',e=>{if(performance.now()<workSuppress){e.preventDefault();e.stopImmediatePropagation()}},true);
 // Native touch events complement mouse/pen Pointer Events. No pointer capture is needed for touch.
-function bindSwipe(el,axis,begin,move,end){
+function bindSwipe(el,axis,begin,move,end,acceptStart=()=>true){
  let gesture=null;
  const point=(list,id)=>Array.from(list).find(t=>t.identifier===id);
  el.addEventListener('touchstart',e=>{
    if(e.touches.length!==1){if(gesture?.moved)end(gesture,true);gesture=null;return}
-   const t=e.changedTouches[0];if(!t)return;
+   const t=e.changedTouches[0];if(!t||!acceptStart(e.target)){gesture=null;return}
    gesture={id:t.identifier,x:t.clientX,y:t.clientY,last:axis==='x'?t.clientX:t.clientY,time:performance.now(),velocity:0,delta:0,moved:false};
  },{passive:true});
  el.addEventListener('touchmove',e=>{
@@ -199,9 +199,11 @@ function bindSwipe(el,axis,begin,move,end){
 bindSwipe(zone,'x',g=>{if(home.hidden)return;drag={moved:true,id:-1};g.start=phase;targetPhase=phase;phaseV=0;hoverX=null;focusIndex=-1;zone.classList.add('dragging');},
  g=>{if(!home.hidden&&drag?.id===-1){targetPhase=g.start-g.delta/Math.max(1,step);wakeDock()}},
  (g,cancelled)=>{if(drag?.id!==-1)return;suppressUntil=performance.now()+350;const momentum=!cancelled&&performance.now()-g.time<100?Math.max(-1.2,Math.min(1.2,-g.velocity*150/Math.max(1,step))):0;let next=Math.round(targetPhase+momentum);if(!cancelled&&Math.abs(g.delta)>18&&next===Math.round(g.start))next-=Math.sign(g.delta);targetPhase=next;drag=null;zone.classList.remove('dragging');wakeDock()});
-bindSwipe(workRail,'y',g=>{if(activeRoute!=='album')return;workDrag={moved:true,id:-1};g.start=workPosition;workTarget=workPosition;workV=0;},
+// Let the gallery and its caption area drive the same vertical work carousel.
+bindSwipe(workStage,'y',g=>{if(activeRoute!=='album')return;workDrag={moved:true,id:-1};g.start=workPosition;workTarget=workPosition;workV=0;},
  g=>{if(activeRoute==='album'&&workDrag?.id===-1)gotoWork(g.start-g.delta/Math.max(45,workSpacing*.72))},
- (g,cancelled)=>{if(workDrag?.id!==-1)return;workSuppress=performance.now()+350;workDrag=null;const momentum=!cancelled&&performance.now()-g.time<100?Math.max(-1.25,Math.min(1.25,-g.velocity*140/Math.max(45,workSpacing*.72))):0;let next=Math.round(workTarget+momentum);if(!cancelled&&Math.abs(g.delta)>16&&next===Math.round(g.start))next-=Math.sign(g.delta);gotoWork(next)});
+ (g,cancelled)=>{if(workDrag?.id!==-1)return;workSuppress=performance.now()+350;workDrag=null;const momentum=!cancelled&&performance.now()-g.time<100?Math.max(-1.25,Math.min(1.25,-g.velocity*140/Math.max(45,workSpacing*.72))):0;let next=Math.round(workTarget+momentum);if(!cancelled&&Math.abs(g.delta)>16&&next===Math.round(g.start))next-=Math.sign(g.delta);gotoWork(next)},
+ target=>target instanceof Element&&!!target.closest(nativeMobile?'#work-rail,#work-current':'#work-rail'));
 zone.addEventListener('dragstart',e=>e.preventDefault());workRail.addEventListener('dragstart',e=>e.preventDefault());
 let pageScrollFrame=0,pageScrollTarget=0,pageScrollTime=0;
 function cancelPageScroll(){if(pageScrollFrame)cancelAnimationFrame(pageScrollFrame);pageScrollFrame=0;pageScrollTime=0}
