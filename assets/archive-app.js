@@ -78,7 +78,7 @@ const landAlbum=(start,dx,cancelled)=>boundAlbum(start+(cancelled||Math.abs(dx)<
 function placeholder(a){const el=make('div','visual empty-cover '+a.art),shape=make('div','shape');if(a.art==='film-art')shape.append(make('span','','▷'));el.append(shape,make('small','','ALBUM COVER'));return el}
 albums.forEach((a,i)=>{const shadow=make('div','album-shadow');shadow.setAttribute('aria-hidden','true');rail.append(shadow);shadows.push(shadow);const b=make('button','album-card');b.type='button';b.setAttribute('aria-label',a.title+' 앨범');const p=albumWorks(a)[0];b.append(p?cover(p,false):placeholder(a));
   prepareStacks.push(motion?.stack(b,albumWorks(a).slice(1,3),cover));
-  const band=make('div','album-band');band.append(make('span','',a.title));b.append(band);
+  const band=make('div','album-band');band.setAttribute('aria-hidden','true');band.append(make('span','',a.title));b.append(band);
   b.addEventListener('click',()=>{if(performance.now()>suppressUntil)openAlbum(i)});
   b.addEventListener('focus',()=>{
     if(b.matches(':focus-visible')){
@@ -116,10 +116,9 @@ function info(i) {
   if(i===dockInfoIndex)return;
   dockInfoIndex=i;
   const a=albums[i],n=albumWorks(a).length;
-  $('#album-title').textContent=a.title;
   $('#album-ko').textContent=a.desc;
   $('#album-count').textContent=n+(n===1?' work':' works');
-  motion?.reveal([$('#album-title'),$('#album-ko')]);
+  motion?.reveal([$('#album-ko')]);
 }
 function paintDock(t){
   dockRAF=0;
@@ -142,7 +141,10 @@ function paintDock(t){
   const nearest=hoverX===null||drag?null:boundAlbum(Math.round(phase+hoverX/step));
   const hoverNearCard=nearest!==null&&Math.abs(positions[nearest]-hoverX)<=step*.64;
   const focusEmphasis=focused>=0&&cards[focused].matches(':focus-visible')?focused:-1;
-  const dockCenter=drag?null:hoverNearCard?hoverX:focusEmphasis>=0?positions[focusEmphasis]:null;
+  // When the dial is the input, the moving strip crosses the same
+  // magnification curve at its center instead of following the mouse.
+  const dockFromDial=revealFromDial&&!hoverNearCard&&focusEmphasis<0&&!drag;
+  const dockCenter=drag?null:hoverNearCard?hoverX:focusEmphasis>=0?positions[focusEmphasis]:dockFromDial?0:null;
   const settled=!moving&&!drag?.moved&&Number.isInteger(phase);
   albumDial.render(phase,centered,settled);info(centered);
 
@@ -152,7 +154,7 @@ function paintDock(t){
     // neighbors less. Spread follows the same curve to keep the edges apart.
     const distance=dockCenter===null?0:(positions[i]-dockCenter)/step;
     const weight=rm||!visible[i]||dockCenter===null?0:Math.exp(-1.65*distance*distance);
-    const touchSelected=!rm&&touch&&!drag&&i===centered;
+    const touchSelected=!rm&&touch&&!drag&&dockCenter===null&&i===centered;
     const grow=.235*weight+(touchSelected?.10:0);
     const scale=1+grow;
     const lift=-grow*cardW*.55-weight*8;
@@ -171,7 +173,7 @@ function paintDock(t){
     styleValue(card,'--dx',dx);styleValue(card,'--scale',st.s.toFixed(4));
     styleValue(card,'--lift',st.y.toFixed(2)+'px');
     card.classList.toggle('current',i===centered||(hoverNearCard?i===nearest:i===focusEmphasis));
-    const reveal=revealFromDial&&!drag&&i===centered&&Math.abs(phase-centered)<.16;
+    const reveal=dockFromDial&&i===centered&&Math.abs(phase-centered)<.16;
     if(reveal&&!card.classList.contains('dial-reveal'))prepareStacks[i]?.();
     card.classList.toggle('dial-reveal',reveal);
     if(visible[i])cardVisibility(card,false);

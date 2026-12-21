@@ -153,8 +153,7 @@ html:not(.native-mobile) .album-rail {
   text-align:center;
   transform:none;
 }
-#dock-info #album-title {margin:0 0 5px;overflow-wrap:anywhere}
-#dock-info #album-ko {line-height:1.55;margin:0 0 4px;overflow-wrap:anywhere}
+#dock-info #album-ko {line-height:1.55;margin:0 0 4px;overflow-wrap:anywhere;text-wrap:balance}
 #dock-info #album-count {
   display:block;
   line-height:1.4;
@@ -165,10 +164,46 @@ html:not(.native-mobile) .album-rail {
   position:relative;
   inset:auto;
   flex:none;
-  height:calc(var(--dock-headroom) + var(--dock-w) + 48px);
+  height:calc(var(--dock-headroom) + var(--dock-w) + 42px);
 }
-.album-card .album-band {justify-content:center}
-#album-dial {margin:clamp(12px,2.7svh,24px) auto 0}
+/* Printed into the artwork, with just enough shade behind the type. */
+#album-rail .album-card .album-band {
+  inset:auto 0 0;
+  height:auto;
+  min-height:0;
+  display:block;
+  padding:clamp(15px,2.3svh,24px) clamp(8px,.95vw,13px) clamp(7px,1.15svh,11px);
+  overflow:hidden;
+  border-radius:0 0 5px 5px;
+  background:linear-gradient(to top,#101114dc 0%,#101114a8 43%,#10111440 76%,transparent 100%);
+  white-space:normal;
+  opacity:1;
+  pointer-events:none;
+}
+#album-rail .album-card .album-band span {
+  display:-webkit-box;
+  overflow:hidden;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  color:#fff;
+  text-shadow:0 1px 2px #0007;
+  font-size:clamp(10px,1.05vw,12px);
+  font-weight:550;
+  line-height:1.2;
+  letter-spacing:0;
+  overflow-wrap:anywhere;
+}
+#album-dial {
+  position:relative;
+  margin:clamp(12px,2.7svh,24px) auto 0;
+}
+#album-dial .dial-readout {
+  position:absolute;
+  left:calc(100% + clamp(9px,1.55vw,19px));
+  top:50%;
+  transform:translateY(-50%);
+  pointer-events:none;
+}
 #album-stage .album-footer {
   position:static;
   margin:0;
@@ -185,7 +220,7 @@ html:not(.native-mobile) .album-rail {
   padding-top:clamp(24px,9svh,86px);
 }
 .native-mobile #album-stage .album-footer {margin-top:auto}
-.native-mobile #dock-zone {height:calc(var(--dock-headroom) + var(--dock-w) + 36px)}
+.native-mobile #dock-zone {height:calc(var(--dock-headroom) + var(--dock-w) + 34px)}
 @media(orientation:landscape) and (max-height:600px) {
   .native-mobile #album-stage {--dock-w:clamp(86px,32svh,155px)}
 }
@@ -218,8 +253,12 @@ html:not(.native-mobile) .album-rail {
   position:absolute;
   inset:9%;
   border-radius:50%;
-  border:1px solid #454640;
-  background:var(--paper);
+  background:linear-gradient(150deg,#eaeae6 2%,#f1f1ee 58%,#e7e7e2 100%);
+  box-shadow:
+    inset 1.5px 2px 3px #1b201c7a,
+    inset -1px -1px 2px #fff9,
+    0 0 0 1px #33383139,
+    0 1.5px 1px #fff;
   pointer-events:none;
 }
 .dial-needle {
