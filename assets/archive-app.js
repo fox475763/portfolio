@@ -78,7 +78,6 @@ const landAlbum=(start,dx,cancelled)=>boundAlbum(start+(cancelled||Math.abs(dx)<
 function placeholder(a){const el=make('div','visual empty-cover '+a.art),shape=make('div','shape');if(a.art==='film-art')shape.append(make('span','','▷'));el.append(shape,make('small','','ALBUM COVER'));return el}
 albums.forEach((a,i)=>{const shadow=make('div','album-shadow');shadow.setAttribute('aria-hidden','true');rail.append(shadow);shadows.push(shadow);const b=make('button','album-card');b.type='button';b.setAttribute('aria-label',a.title+' 앨범');const p=albumWorks(a)[0];b.append(p?cover(p,false):placeholder(a));
   prepareStacks.push(motion?.stack(b,albumWorks(a).slice(1,3),cover));
-  const band=make('div','album-band');band.setAttribute('aria-hidden','true');band.append(make('span','',a.title));b.append(band);
   b.addEventListener('click',()=>{if(performance.now()>suppressUntil)openAlbum(i)});
   b.addEventListener('focus',()=>{
     if(b.matches(':focus-visible')){
@@ -102,7 +101,13 @@ const albumDial=window.archiveDial($('#album-dial'),{
 albumDial.reset(N);
 $('#album-dial').addEventListener('pointerenter',()=>{hoverX=null;wakeDock()});
 const cardMotion=cards.map(()=>({s:1,sv:0,y:0,yv:0,x:0,xv:0}));
-function openAlbum(i){location.hash='album/'+albums[i].id}
+let keyboardOpenedAlbum=-1;
+function openAlbum(i){
+  keyboardOpenedAlbum=cards[i].matches(':focus-visible')?i:-1;
+  // Preserve a return point even when the visitor reached the dock by scrolling.
+  if(activeRoute==='home'){history.replaceState(history.state,'','#albums');activeRoute='albums'}
+  location.hash='album/'+albums[i].id;
+}
 function measureDock(){if(home.hidden)return;zoneW=zone.clientWidth;railW=rail.clientWidth;cardW=cards[0]?.offsetWidth||150;step=cardW+(nativeMobile?18:Math.max(18,Math.min(zoneW*.024,36)));zoneBounds=zone.getBoundingClientRect();wakeDock()}
 // Exact damped spring solution; frame-rate independent and stable during slow frames.
 function spring(x,v,t,dt,k=260,d=29){const a=d/2,b=Math.sqrt(Math.max(.0001,k-a*a)),u=x-t,c=Math.cos(b*dt),s=Math.sin(b*dt),decay=Math.exp(-a*dt),q=(v+a*u)/b;return [t+decay*(u*c+q*s),decay*((-a*u+b*q)*c+(-a*q-b*u)*s)]}
@@ -116,13 +121,14 @@ function info(i) {
   if(i===dockInfoIndex)return;
   dockInfoIndex=i;
   const a=albums[i],n=albumWorks(a).length;
+  $('#dial-album-title').textContent=a.title;
   $('#album-ko').textContent=a.desc;
   $('#album-count').textContent=n+(n===1?' work':' works');
   motion?.reveal([$('#album-ko')]);
 }
-function paintDock(t){
+function paintDock(t,force=false){
   dockRAF=0;
-  if(!N||home.hidden||!dockVisible||document.hidden)return;
+  if(!N||home.hidden||(!dockVisible&&!force)||document.hidden)return;
   const dt=lastT?Math.min(.05,(t-lastT)/1000):1/60,rm=reduced.matches;
   lastT=t;
   if(rm||drag?.moved){phase=targetPhase;phaseV=0}
@@ -355,14 +361,106 @@ function drawAlbum(a,restore=0){currentAlbum=a;workDrag=null;workSuppress=0;work
 currentWorks.forEach((p,j)=>{const b=make('button','work-card');b.type='button';b.setAttribute('aria-label',p.title);b.append(cover(p,false));b.onclick=()=>{if(j!==workIndex)gotoWork(j);else location.hash='project/'+encodeURIComponent(p.id)+'?album='+a.id};r.append(b);workCards.push(b);});measureWorks();workPosition=Math.max(0,Math.min(currentWorks.length-1,restore));if(currentWorks.length)updateWork(Math.round(workPosition));workTarget=workPosition;window.scrollTo({top:0,behavior:'instant'});wakeWorks()}
 function drawIndex(){const root=$('#all-index');root.replaceChildren();$('#index-total').textContent=projects.length+' projects';for(const a of [...albums,{id:'other',title:'Other projects'}]){const group=make('section','index-group');group.append(make('h2','',a.title));const g=make('div','index-grid'),works=a.id==='other'?otherWorks():albumWorks(a);g.append(...(works.length?works.map(p=>projectCard(p,a.id)):[make('p','album-placeholder',a.id==='3d'?'YouTube 영상 목록 연결 전':'No works added yet.')]));group.append(g);if(a.id==='3d')group.append(youtubeLink());root.append(group)}}
 function enter(el){el.classList.remove('page-enter');if(!reduced.matches){el.getBoundingClientRect();el.classList.add('page-enter');el.addEventListener('animationend',()=>el.classList.remove('page-enter'),{once:true})}}
-function route(){++routeVersion;const hash=location.hash.slice(1)||'home';let type=hash.split('/')[0],id=hash.split('/')[1]||'';const [pid,query='']=id.split('?');const requestedAlbum=new URLSearchParams(query).get('album');let decoded=pid;try{decoded=decodeURIComponent(pid)}catch{}
+function route({sharedAlbum=false}={}){++routeVersion;const hash=location.hash.slice(1)||'home';let type=hash.split('/')[0],id=hash.split('/')[1]||'';const [pid,query='']=id.split('?');const requestedAlbum=new URLSearchParams(query).get('album');let decoded=pid;try{decoded=decodeURIComponent(pid)}catch{}
 let a=albums.find(a=>a.id===id),p=projects.find(p=>p.id===decoded);
 const missing=(type==='album'&&!a)||(type==='project'&&!p)||!['home','albums','album','project','index','about'].includes(type);
 const routeStatus=$('#route-status');routeStatus.hidden=!missing;
 routeStatus.textContent=missing?'페이지를 찾을 수 없어 전체 작품 목록을 표시합니다.':'';
-if(missing)type='index';const previous=activeRoute,isHome=['home','albums'].includes(type);if(!home.hidden&&!isHome)homeY=scrollY;if(previous==='album'&&currentAlbum){albumPositions.set(currentAlbum.id,Math.round(workTarget));if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}}if(!isHome){hoverX=null;drag=null;zone.classList.remove('dragging');if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}}home.hidden=!isHome;$('#album-page').hidden=type!=='album';$('#index-page').hidden=type!=='index';$('#about-page').hidden=type!=='about';$('#detail-page').hidden=type!=='project';document.body.classList.toggle('detail-mode',type==='project');document.documentElement.classList.toggle('album-locked',type==='album');activeRoute=type;document.title=(type==='album'?a.title+' — ':type==='project'?p.title+' — ':'')+'Minseok Chae — Personal Archive';if(type!=='project'){releaseLocalPlayer();$('#detail-page').replaceChildren();}if(isHome){if(type==='home')window.scrollTo({top:0,behavior:'instant'});else window.scrollTo({top:Math.max(0,albumSection.offsetTop-(nativeMobile?68:0),homeY),behavior:nativeMobile?'auto':'instant'});measureDock();if(previous!=='home'&&previous!=='albums')enter(type==='albums'?stage:$('.intro-inner'));return}window.scrollTo({top:0,behavior:'instant'});if(type==='album'){const restore=previous==='project'?albumPositions.get(a.id)||0:0;drawAlbum(a,restore);enter($('.album-context'));enter($('#work-rail'))}else if(type==='index'){drawIndex();motion?.page(type,$('#index-page'));enter($('#index-page'))}else if(type==='about'){motion?.page(type,$('#about-page'));enter($('#about-page'))}else if(type==='project'){detailAlbum=albums.find(a=>a.id===requestedAlbum&&p.categories.includes(a.id))||albums.find(a=>p.categories.includes(a.id))||null;projectBack=detailAlbum?'#album/'+detailAlbum.id:'#index';renderDetail(p);motion?.page(type,$('#detail-page'));const media=$('.detail-media');const next=$('.detail-next a:last-child');if(next&&next.href.includes('#project/')&&detailAlbum)next.href+='?album='+detailAlbum.id;enter(media)}}
+if(missing)type='index';const previous=activeRoute,isHome=['home','albums'].includes(type);if(!home.hidden&&!isHome)homeY=scrollY;if(previous==='album'&&currentAlbum){albumPositions.set(currentAlbum.id,Math.round(workTarget));if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}}if(!isHome){hoverX=null;drag=null;zone.classList.remove('dragging');if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}}home.hidden=!isHome;$('#album-page').hidden=type!=='album';$('#index-page').hidden=type!=='index';$('#about-page').hidden=type!=='about';$('#detail-page').hidden=type!=='project';document.body.classList.toggle('detail-mode',type==='project');document.documentElement.classList.toggle('album-locked',type==='album');activeRoute=type;document.title=(type==='album'?a.title+' — ':type==='project'?p.title+' — ':'')+'Minseok Chae — Personal Archive';if(type!=='project'){releaseLocalPlayer();$('#detail-page').replaceChildren();}if(isHome){if(type==='home')window.scrollTo({top:0,behavior:'instant'});else window.scrollTo({top:Math.max(0,albumSection.offsetTop-(nativeMobile?68:0),homeY),behavior:nativeMobile?'auto':'instant'});measureDock();if(!sharedAlbum&&previous!=='home'&&previous!=='albums')enter(type==='albums'?stage:$('.intro-inner'));return}window.scrollTo({top:0,behavior:'instant'});if(type==='album'){const restore=previous==='project'?albumPositions.get(a.id)||0:0;drawAlbum(a,restore);if(!sharedAlbum){enter($('.album-context'));enter($('#work-rail'))}}else if(type==='index'){drawIndex();motion?.page(type,$('#index-page'));enter($('#index-page'))}else if(type==='about'){motion?.page(type,$('#about-page'));enter($('#about-page'))}else if(type==='project'){detailAlbum=albums.find(a=>a.id===requestedAlbum&&p.categories.includes(a.id))||albums.find(a=>p.categories.includes(a.id))||null;projectBack=detailAlbum?'#album/'+detailAlbum.id:'#index';renderDetail(p);motion?.page(type,$('#detail-page'));const media=$('.detail-media');const next=$('.detail-next a:last-child');if(next&&next.href.includes('#project/')&&detailAlbum)next.href+='?album='+detailAlbum.id;enter(media)}}
+// The album browser and its contents share the same document and artwork.
+// Keep the URL for deep links, but unfold the selected cover rather than
+// replaying the site's ordinary page entrance.
+let albumTransition=null, albumFlowVersion=0, fallbackMotion=[];
+function flushAlbumLayout(returning){
+  if(returning){
+    if(dockRAF)cancelAnimationFrame(dockRAF);
+    lastT=0;paintDock(performance.now(),true);
+  }else{
+    if(workRAF)cancelAnimationFrame(workRAF);
+    workLast=0;paintWorks(performance.now());
+  }
+}
+function visibleArtwork(el){
+  if(!el)return false;
+  const r=el.getBoundingClientRect();
+  return r.width>0&&r.height>0&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight;
+}
+function albumFlowFallback(art,sourceRect,returning){
+  const options={duration:500,easing:'cubic-bezier(.22,.77,.21,1)'};
+  if(art&&sourceRect&&art.animate){
+    const dest=art.getBoundingClientRect();
+    if(dest.width&&dest.height){
+      fallbackMotion.push(art.animate([
+        {transformOrigin:'0 0',transform:'translate('+ (sourceRect.left-dest.left)+'px,'+(sourceRect.top-dest.top)+'px) scale('+(sourceRect.width/dest.width)+','+(sourceRect.height/dest.height)+')'},
+        {transformOrigin:'0 0',transform:'none'}
+      ],options));
+    }
+  }
+  const others=returning
+    ? stage.querySelectorAll('.dock-heading,#dock-info,#album-dial,.album-footer,.album-card:not(.current),.album-shadow,.album-leaf')
+    : workStage.querySelectorAll('.album-context,.work-info,.work-scroll-label,.work-empty,.work-card:not(.current)');
+  for(const el of others)if(el.animate&&!el.hidden)
+    fallbackMotion.push(el.animate([{opacity:0},{opacity:getComputedStyle(el).opacity}],{duration:310,delay:100,fill:'backwards',easing:'ease-out'}));
+}
+function handleRoute(){
+  const token=++albumFlowVersion;
+  albumTransition?.skipTransition();
+  albumTransition=null;
+  document.documentElement.classList.remove('album-flow');
+  document.querySelectorAll('.album-flow-art').forEach(el=>el.classList.remove('album-flow-art'));
+  for(const animation of fallbackMotion)animation.cancel();
+  fallbackMotion=[];
+  const hash=location.hash;
+  const returning=activeRoute==='album'&&hash==='#albums';
+  const opening=!home.hidden&&hash.startsWith('#album/');
+  const index=returning?albums.indexOf(currentAlbum):opening?albums.findIndex(a=>hash==='#album/'+a.id):-1;
+  if(index<0){route();return}
+  const card=cards[index];
+  const returnFocus=returning&&(keyboardOpenedAlbum===index||document.activeElement?.matches('.album-context a:focus-visible'));
+  const firstWork=albumWorks(albums[index])[0];
+  const from=returning
+    ? (workIndex===0?workCards[0]?.firstElementChild:null)
+    : (firstWork?card.querySelector('.album-front'):null);
+  const sourceRect=visibleArtwork(from)?from.getBoundingClientRect():null;
+  function update(){
+    if(token!==albumFlowVersion||location.hash!==hash)return null;
+    if(returning){
+      phase=targetPhase=index;phaseV=0;revealFromDial=false;dockKeyFocus=null;
+    }
+    route({sharedAlbum:true});
+    flushAlbumLayout(returning);
+    if(returnFocus)card.focus({preventScroll:true});
+    if(!returning)$('#album-page-title').focus({preventScroll:true});
+    return returning?card.querySelector('.album-front'):workCards[0]?.firstElementChild;
+  }
+  if(reduced.matches||document.hidden){update();return}
+  if(typeof document.startViewTransition!=='function'){
+    albumFlowFallback(update(),sourceRect,returning);
+    return;
+  }
+  const root=document.documentElement;
+  root.classList.add('album-flow');
+  if(sourceRect)from.classList.add('album-flow-art');
+  let to=null;
+  const transition=albumTransition=document.startViewTransition(()=>{
+    if(token!==albumFlowVersion)return;
+    to=update();
+    from?.classList.remove('album-flow-art');
+    if(sourceRect&&visibleArtwork(to))to.classList.add('album-flow-art');
+  });
+  transition.ready.catch(()=>{
+    // If snapshotting could not start, keep the soft in-place reveal.
+    if(token===albumFlowVersion)albumFlowFallback(to,sourceRect,returning);
+  });
+  transition.finished.finally(()=>{
+    if(albumTransition!==transition)return;
+    to?.classList.remove('album-flow-art');
+    from?.classList.remove('album-flow-art');
+    albumTransition=null;root.classList.remove('album-flow');
+  }).catch(()=>{});
+}
 $('.intro-link').addEventListener('click',e=>{e.preventDefault();history.pushState(null,'','#albums');activeRoute='albums';snapHome(Math.max(0,albumSection.offsetTop-(nativeMobile?68:0)))});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&home.hidden&&!e.defaultPrevented)location.hash=activeRoute==='project'?projectBack.slice(1):'albums'});addEventListener('hashchange',route);route();
+addEventListener('keydown',e=>{if(e.key==='Escape'&&home.hidden&&!e.defaultPrevented)location.hash=activeRoute==='project'?projectBack.slice(1):'albums'});addEventListener('hashchange',handleRoute);route();
 // Type only while the landing title is visible; leave a stable accessible heading.
 (function initTitleTypewriter(){
  const title=$('.type-title'),node=$('#type-title-text'),size=$('.type-title-size'),intro=$('#intro');

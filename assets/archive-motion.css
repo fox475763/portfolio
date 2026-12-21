@@ -166,43 +166,27 @@ html:not(.native-mobile) .album-rail {
   flex:none;
   height:calc(var(--dock-headroom) + var(--dock-w) + 42px);
 }
-/* Printed into the artwork, with just enough shade behind the type. */
-#album-rail .album-card .album-band {
-  inset:auto 0 0;
-  height:auto;
-  min-height:0;
-  display:block;
-  padding:clamp(15px,2.3svh,24px) clamp(8px,.95vw,13px) clamp(7px,1.15svh,11px);
-  overflow:hidden;
-  border-radius:0 0 5px 5px;
-  background:linear-gradient(to top,#101114dc 0%,#101114a8 43%,#10111440 76%,transparent 100%);
-  white-space:normal;
-  opacity:1;
-  pointer-events:none;
-}
-#album-rail .album-card .album-band span {
-  display:-webkit-box;
-  overflow:hidden;
-  -webkit-box-orient:vertical;
-  -webkit-line-clamp:2;
-  color:#fff;
-  text-shadow:0 1px 2px #0007;
-  font-size:clamp(10px,1.05vw,12px);
-  font-weight:550;
-  line-height:1.2;
-  letter-spacing:0;
-  overflow-wrap:anywhere;
-}
 #album-dial {
   position:relative;
   margin:clamp(12px,2.7svh,24px) auto 0;
 }
-#album-dial .dial-readout {
+#album-dial .dial-readout,#album-dial .dial-album-title {
   position:absolute;
-  left:calc(100% + clamp(9px,1.55vw,19px));
   top:50%;
   transform:translateY(-50%);
   pointer-events:none;
+}
+#album-dial .dial-readout {left:calc(100% + clamp(9px,1.55vw,19px))}
+#album-dial .dial-album-title {
+  right:calc(100% + clamp(9px,1.55vw,19px));
+  width:max-content;
+  max-width:min(32vw,160px);
+  text-align:right;
+  color:var(--ink);
+  font-size:clamp(11px,1.1vw,14px);
+  font-weight:550;
+  line-height:1.25;
+  overflow-wrap:anywhere;
 }
 #album-stage .album-footer {
   position:static;
@@ -261,6 +245,13 @@ html:not(.native-mobile) .album-rail {
     0 1.5px 1px #fff;
   pointer-events:none;
 }
+.dial-cap {
+  position:absolute;
+  inset:8%;
+  border-radius:50%;
+  background:linear-gradient(151deg,#f6f6f3,#ebebe8);
+  box-shadow:inset 0 1px 1px #fffd,inset 0 -1px 1px #686a6038,0 1px 3px #16181555,0 0 0 .7px #70716a54;
+}
 .dial-needle {
   position:absolute;
   inset:0;
@@ -305,9 +296,37 @@ html:not(.native-mobile) .album-rail {
   background:#81827a;
 }
 .dial-tick i.is-lit {
-  background:#9fe5ff;
-  box-shadow:0 0 0 1px #5fc6f2, 0 0 5px 2px #3ab4ff;
+  background:#fff;
+  box-shadow:0 0 0 .8px #9d9d925c,0 0 4px 1.25px #fff,0 0 8px 1px #fff9;
 }
 @media(prefers-reduced-motion:no-preference){
   .dial-tick i.is-lit {transition:background-color .12s ease-out,box-shadow .16s ease-out}
 }
+
+
+/* Keep the masthead still. The shared cover opens into the lead work while
+   the surrounding content blends on the same canvas. */
+.album-flow .shell-header {view-transition-name:album-flow-masthead}
+.album-flow .album-flow-art {view-transition-name:album-flow-cover}
+html.album-flow::view-transition-group(root) {animation-duration:.5s}
+html.album-flow::view-transition-old(root) {animation:album-flow-out .29s ease both}
+html.album-flow::view-transition-new(root) {animation:album-flow-in .42s ease .065s both}
+html.album-flow::view-transition-group(album-flow-masthead) {animation:none;z-index:4}
+html.album-flow::view-transition-old(album-flow-masthead) {animation:none;opacity:0}
+html.album-flow::view-transition-new(album-flow-masthead) {animation:none}
+html.album-flow::view-transition-group(album-flow-cover) {
+  animation-duration:.61s;
+  animation-timing-function:cubic-bezier(.22,.78,.23,1);
+  z-index:3;
+}
+html.album-flow::view-transition-old(album-flow-cover),
+html.album-flow::view-transition-new(album-flow-cover) {
+  height:100%;
+  mix-blend-mode:normal;
+  overflow:clip;
+  border-radius:5px;
+}
+html.album-flow::view-transition-old(album-flow-cover) {animation:album-flow-out .23s ease .1s both}
+html.album-flow::view-transition-new(album-flow-cover) {animation:album-flow-in .26s ease .13s both}
+@keyframes album-flow-in {from{opacity:0}to{opacity:1}}
+@keyframes album-flow-out {from{opacity:1}to{opacity:0}}
