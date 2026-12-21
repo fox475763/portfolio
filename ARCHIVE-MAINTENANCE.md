@@ -7,3 +7,9 @@
 - Album routes use stable IDs. Deleting an occupied album requires a destination; it moves memberships, including hidden works, and preserves the projects themselves.
 - In this public repository, "hidden" means excluded from site navigation, not private. Do not put confidential draft text or media in the repository or the Pages build. The existing editor does not store a GitHub token.
 - `archive-app.js` owns routing and interactions; `archive-detail.js` owns detail markup and galleries; `archive-media.js` owns players and error messages. The old D1/R2 API is separate and is not the source of the GitHub-backed editor.
+
+## PNG/PDF previews
+
+Under **미디어 링크**, select PNG or PDF to create watermarked previews locally in the browser. Apply the edit, then publish the exported catalog as usual. The PNG/PDF originals and original filenames are not exported. PDF conversion uses a locked, self-hosted Mozilla PDF.js build (Apache-2.0), loaded only in the admin when a PDF is selected. The visitor receives only flattened preview images and never loads the renderer as part of navigation. Browser menu/drag and print behavior are limited on these previews, but a web page cannot prevent screenshots or extraction of an image it displays.
+
+Limits: 20 MiB per source file, 24 PDF pages per file, 12 attachments per work, 1,600 pixels per preview edge, 240 KiB per encoded preview and 20 MiB per catalog export. To adjust visibility, use the existing draft control; it is not private storage.

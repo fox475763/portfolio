@@ -50,6 +50,61 @@ function renderPhotos(){
     card.append(img,caption,controls);root.append(card);
   });
 }
+function protectedStatus(message,error=false){
+  $('protected-status').textContent=message;
+  $('protected-status').classList.toggle('error',error);
+}
+function renderProtected(){
+  const root=$('protected-list'),items=current?.protectedPreviews||[];
+  root.replaceChildren();
+  items.forEach((item,i)=>{
+    const row=document.createElement('div');row.className='protected-admin-row';
+    const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';
+    img.src=item.pages[0];img.onerror=()=>img.removeAttribute('src');
+    const title=document.createElement('span');
+    title.textContent=(i+1)+'. '+item.kind.toUpperCase()+' 미리보기 · '+item.pages.length+'장';
+    const remove=document.createElement('button');remove.type='button';remove.textContent='삭제';
+    remove.setAttribute('aria-label',(i+1)+'번 미리보기 삭제');
+    remove.onclick=()=>{
+      if(!current||imageBusy)return;
+      current.protectedPreviews=current.protectedPreviews.filter((_,index)=>index!==i);
+      markDirty();renderProtected();protectedStatus('미리보기를 목록에서 제거했어요. 목록에 적용한 뒤 사이트에 반영하세요.');
+    };
+    row.append(img,title,remove);root.append(row);
+  });
+  $('protected-files').disabled=imageBusy||items.length>=12;
+}
+$('protected-files').addEventListener('change',async event=>{
+  const files=Array.from(event.target.files||[]);event.target.value='';
+  if(!files.length||!current||imageBusy)return;
+  const owner=current,existing=owner.protectedPreviews||[];
+  if(existing.length+files.length>12){protectedStatus('작품 하나에 최대 12파일까지 첨부할 수 있어요.',true);return;}
+  imageBusy=true;
+  const controls=[...document.querySelectorAll('#editor input,#editor button,#editor textarea,#editor select,#list button,#add,#reload,#manage-albums')];
+  const states=controls.map(el=>[el,el.disabled]);
+  controls.forEach(el=>el.disabled=true);syncState();
+  const next=[...existing],errors=[];
+  try{
+    const {convertPreview}=await import('./assets/admin-preview.mjs?v=1');
+    for(const [i,file] of files.entries()){
+      try{
+        protectedStatus('파일 '+(i+1)+' / '+files.length+' 변환 중…');
+        const item=await convertPreview(file,(page,total)=>protectedStatus('파일 '+(i+1)+' · PDF '+page+' / '+total+'페이지 변환 중…'));
+        if(current!==owner)return;
+        const candidate={...owner,protectedPreviews:[...next,item]};
+        const merged=works.some(w=>w.id===owner.id)?works.map(w=>w.id===owner.id?candidate:w):[...works,candidate];
+        if(catalogBytes(merged)>MAX_CATALOG_BYTES)throw Error('작품 데이터 전체가 20MiB를 초과해요.');
+        next.push(item);
+      }catch(error){errors.push((i+1)+'번 파일: '+(error?.message||'변환하지 못했어요.'));}
+    }
+    if(next.length>existing.length){owner.protectedPreviews=next;markDirty();}
+    protectedStatus((next.length-existing.length)+'개 첨부. 목록에 적용한 뒤 사이트에 반영하세요.'+(errors.length?' '+errors.join(' '):''),!!errors.length);
+  }catch{protectedStatus('미리보기 도구를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.',true);}
+  finally{
+    imageBusy=false;for(const [el,disabled] of states)el.disabled=disabled;
+    renderProtected();syncState();
+  }
+});
 function catalogBytes(list){return new Blob([JSON.stringify(makeCatalog(list),null,2)+"\n"]).size;}
 function withPhotos(photos){
   const p={...current,descriptionImages:photos};
@@ -438,7 +493,7 @@ function select(p,{open=true,keepPanel=false}={}){
   $('cover-link').value=/^https:\/\//i.test(current.cover||'')&&!standardThumb(current.cover)?current.cover:'';
   pendingCover=undefined;$('cover-file').value='';coverMessage('JPG, PNG, WebP 파일을 선택하면 자동으로 최적화해요.');
   dirty=false;showPreview();$('description-files').value='';$('description-image-url').value='';
-  renderPhotos();renderSections();imageMessage('JPG, PNG, WebP · 한 장당 최대 30MB · 업로드 전에 자동 최적화');
+  renderPhotos();renderSections();renderProtected();protectedStatus('');imageMessage('JPG, PNG, WebP · 한 장당 최대 30MB · 업로드 전에 자동 최적화');
   status('');syncState();
   if(!keepPanel)showPanel('info');
   if(open)openEditor();

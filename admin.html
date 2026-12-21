@@ -188,10 +188,16 @@ dialog>.hint:last-child{margin:0;padding:12px;background:var(--bg);border-radius
 #album-manager .album-action{margin-top:20px;padding-top:14px;border-top:1px solid var(--line,#ddd)}
 #album-manager .album-action button{margin-top:8px}
 #album-manager-status{min-height:1.4em}
+ .protected-admin{margin:24px 0;padding:16px 0}
+ .protected-admin h3{margin-bottom:4px}.protected-admin input{display:block;width:100%}
+ .protected-admin-list{display:grid;gap:8px}
+ .protected-admin-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:8px}
+ .protected-admin-row img{width:72px;height:52px;object-fit:contain;background:#f3f4f6}
+ .protected-admin-row button{white-space:nowrap}.protected-admin-row span{overflow-wrap:anywhere}
 </style>
 <script src="./case-studies.js" defer></script>
-<script src="./assets/archive-catalog.js?v=1" defer></script>
-<script src="./admin.js?v=0.26.0" defer></script>
+<script src="./assets/archive-catalog.js?v=2" defer></script>
+<script src="./admin.js?v=0.27.0" defer></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -271,6 +277,14 @@ dialog>.hint:last-child{margin:0;padding:12px;background:var(--bg);border-radius
             <label>YouTube 영상 링크<input id="video-link" inputmode="url" maxlength="2048" placeholder="https://youtu.be/…"><span class="hint" id="video-note"></span></label>
             <label>웹사이트 주소<input id="link" inputmode="url" maxlength="2048" placeholder="https://…"><span class="hint">작품과 연결할 외부 페이지가 있을 때 입력하세요.</span></label>
           </div>
+          <section class="divider protected-admin" aria-labelledby="protected-title">
+            <h3 id="protected-title">PNG · PDF 미리보기 첨부</h3>
+            <p class="hint">원본은 이 브라우저 밖으로 전송되지 않아요. 작품 페이지에는 워터마크가 들어간 미리보기만 공개돼요.</p>
+            <label>미리보기로 만들 파일<input id="protected-files" type="file" accept="image/png,application/pdf,.png,.pdf" multiple></label>
+            <p class="hint">파일당 최대 20MiB, PDF 최대 24페이지, 작품당 최대 12파일. 화면 캡처나 미리보기 자체의 저장까지 막을 수는 없어요.</p>
+            <p id="protected-status" class="hint" role="status" aria-live="polite"></p>
+            <div id="protected-list" class="protected-admin-list"></div>
+          </section>
           <div class="split divider"><h3>대표 썸네일</h3><span id="cover-state" class="hint"></span></div>
           <div class="fields">
             <div class="preview-box"><span id="preview-empty">이미지 미리보기</span><img id="preview" alt="대표 썸네일 미리보기" hidden></div>

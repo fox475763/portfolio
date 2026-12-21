@@ -16,6 +16,14 @@
   const optionalStrings = value => value === undefined || strings(value);
   const projectText = ['text','year','label','tools','url','video','cover','published','kind','mock','duration','role'];
   const optionalText = (value, fields) => fields.every(field => value[field] === undefined || typeof value[field] === 'string');
+  const previewData = /^data:image\/(?:webp|jpeg);base64,[a-z0-9+/]+={0,2}$/i;
+  const previewAsset = /^assets\/catalog\/[a-f0-9]{64}\.(?:webp|jpg)$/;
+  const previewPage = value => typeof value === 'string' && (previewAsset.test(value) ||
+    (value.length <= 327704 && previewData.test(value)));
+  const previews = value => value === undefined || (Array.isArray(value) && value.length <= 12 &&
+    value.every(item => record(item) && Object.keys(item).length === 2 && ['png','pdf'].includes(item.kind) &&
+      Array.isArray(item.pages) && item.pages.length >= 1 && item.pages.length <= (item.kind==='png'?1:24) &&
+      item.pages.every(previewPage)));
   function read(data) {
     const legacy = Array.isArray(data);
     if (!legacy && (!record(data) || data.version !== 1)) throw Error('Unsupported archive format');
@@ -29,7 +37,7 @@
         new Set(albums.map(a => titleKey(a.title))).size !== albums.length) throw Error('Invalid albums');
     if (!Array.isArray(projects) || !projects.every(p => record(p) && typeof p.id === 'string' && p.id &&
         typeof p.title === 'string' && strings(p.categories) && optionalText(p,projectText) &&
-        optionalStrings(p.descriptionImages) && optionalStrings(p.descriptionImageCaptions) &&
+        previews(p.protectedPreviews) && optionalStrings(p.descriptionImages) && optionalStrings(p.descriptionImageCaptions) &&
         (p.sections === undefined || (Array.isArray(p.sections) && p.sections.every(s =>
           record(s) && typeof s.title === 'string' && optionalText(s,['text']) &&
           optionalStrings(s.images) && optionalStrings(s.imageCaptions))))) ||
@@ -55,7 +63,7 @@
       ? {...p,categories:[...new Set(p.categories.map(c=>c===id?moveTo:c))]} : p);
     return read({...catalog,albums,projects});
   }
-  const api = {read, addAlbum, removeAlbum};
+  const api = {read, addAlbum, removeAlbum, previewPage};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.archiveCatalog = api;
 })(globalThis);

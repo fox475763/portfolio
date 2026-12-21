@@ -1,0 +1,12 @@
+{
+  "name": "minseok-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "build": "sh build-pages.sh"
+  }
+}
