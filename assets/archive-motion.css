@@ -265,7 +265,7 @@ html:not(.native-mobile) .album-rail {
 .dial-knob {
   position:relative;
   isolation:isolate;
-  width:var(--dial-size);
+  width:calc(var(--dial-size) * .92);
   aspect-ratio:1;
   border-radius:50%;
   outline-offset:3px;
@@ -280,12 +280,8 @@ html:not(.native-mobile) .album-rail {
   position:absolute;
   inset:9%;
   border-radius:50%;
-  background:linear-gradient(150deg,#eaeae6 2%,#f1f1ee 58%,#e7e7e2 100%);
-  box-shadow:
-    inset 1.5px 2px 3px #1b201c7a,
-    inset -1px -1px 2px #fff9,
-    0 0 0 1px #33383139,
-    0 1.5px 1px #fff;
+  /* No directional shadow: the rim is equally wide and dark all the way around. */
+  background:#777873;
   pointer-events:none;
 }
 .dial-cap {
@@ -293,7 +289,6 @@ html:not(.native-mobile) .album-rail {
   inset:3%;
   border-radius:50%;
   background:var(--paper);
-  box-shadow:0 .7px 1.3px #16181545,0 0 0 .5px #70716a54;
 }
 .dial-needle {
   position:absolute;
