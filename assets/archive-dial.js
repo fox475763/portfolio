@@ -2,47 +2,21 @@
 ;(function () {
   const turnDelta = (from, to) => ((to - from + 540) % 360) - 180;
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-  const stepAngle = (count, arc) => arc ? (arc[1] - arc[0]) / Math.max(1, count - 1) : 360 / Math.max(6, count);
-  const angleAt = (position, count, arc) => (arc?.[0] ?? -37) + position * stepAngle(count, arc);
-  const ringArc = ([start, end]) => {
-    const point = degrees => {
-      const rad = degrees * Math.PI / 180;
-      return [50 + 42.2 * Math.sin(rad), 50 - 42.2 * Math.cos(rad)].map(n => n.toFixed(3)).join(' ');
-    };
-    return 'M ' + point(start) + ' A 42.2 42.2 0 ' + (end - start > 180 ? 1 : 0) + ' 1 ' + point(end);
-  };
-  const ringFill = (position, count) => 100 * clamp(position / Math.max(1, count - 1), 0, 1);
+  const stepAngle = (count, arc) => (arc[1] - arc[0]) / Math.max(1, count - 1);
+  const angleAt = (position, count, arc) => arc[0] + position * stepAngle(count, arc);
   const number = n => String(n).padStart(2, '0');
 
-  function createDial(root, { arc, prefix, read, seek, name }) {
+  function createDial(root, { arc, prefix, read, seek, name, onTurning }) {
     const knob = root.querySelector('[role=slider]');
     const caption = root.querySelector('.dial-readout');
-    const needle = arc && knob.querySelector('.dial-needle-mark');
-    const ticks = arc && knob.querySelector('.dial-ticks');
-    const ring = arc && knob.querySelector('.dial-light-ring');
-    const light = ring && ring.querySelector('.dial-light-progress');
-    if (ring) for (const path of ring.querySelectorAll('path')) path.setAttribute('d', ringArc(arc));
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    let stops = [], lastPosition = null, lastDetent = -1, pulse = [];
-    const flashFrames = [
-      {backgroundColor:'#fff',boxShadow:'0 0 4px 1px #b9ebff,0 0 7px 1px #46baff'},
-      {backgroundColor:'#383934',boxShadow:'none'}
-    ];
-
-    function flashTick(position) {
-      if (lastPosition === position) return;
-      const next = lastPosition === null ? Math.round(position)
-        : position >= lastPosition ? Math.floor(position + .025) : Math.ceil(position - .025);
-      if (next !== lastDetent && next >= 0 && next < count) {
-        stops[lastDetent]?.classList.remove('is-at-detent');
-        stops[next]?.classList.add('is-at-detent');
-        if (lastPosition !== null && !reduced.matches && needle?.animate) {
-          for (const animation of pulse) animation.cancel();
-          pulse = [stops[next], needle].map(el => el.animate(flashFrames, { duration:390, easing:'ease-out' }));
-        }
-        lastDetent = next;
-      }
-      lastPosition = position;
+    const ticks = knob.querySelector('.dial-ticks');
+    const stops = [];
+    let lit = -1;
+    function lightStop(next) {
+      if (lit === next) return;
+      stops[lit]?.classList.remove('is-lit');
+      stops[next]?.classList.add('is-lit');
+      lit = next;
     }
     let count = 0, gesture = null, shown = -1, turn = '', wheelRemainder = 0, wheelTime = 0;
 
@@ -55,40 +29,31 @@
       shown = -1;
       turn = '';
       wheelRemainder = wheelTime = 0;
-      root.hidden = count < (arc ? 1 : 2);
+      root.hidden = count < 1;
       knob.setAttribute('aria-disabled', String(count < 2));
       knob.tabIndex = count < 2 ? -1 : 0;
-      lastPosition = null;
-      lastDetent = -1;
-      for (const animation of pulse) animation.cancel();
-      pulse = [];
-      if (ticks) {
-        stops = [];
-        const fragment = document.createDocumentFragment();
-        for (let i = 0; i < count; i++) {
-          const tick = document.createElement('span'), mark = document.createElement('i');
-          tick.className = 'dial-tick';
-          tick.style.setProperty('--tick-turn', angleAt(i, count, arc) + 'deg');
-          tick.append(mark);
-          fragment.append(tick);
-          stops.push(mark);
-        }
-        ticks.replaceChildren(fragment);
+      lit = -1;
+      stops.length = 0;
+      const fragment = document.createDocumentFragment();
+      for (let i = 0; i < count; i++) {
+        const tick = document.createElement('span'), mark = document.createElement('i');
+        tick.className = 'dial-tick';
+        tick.style.setProperty('--tick-turn', angleAt(i, count, arc) + 'deg');
+        tick.append(mark);
+        fragment.append(tick);
+        stops.push(mark);
       }
+      ticks.replaceChildren(fragment);
       knob.setAttribute('aria-valuemax', String(Math.max(1, count)));
     }
 
-    function render(position, index) {
+    function render(position, index, settled) {
       if (!count) return;
-      const place = arc ? clamp(position, 0, count - 1) : position;
-      if (arc) flashTick(place);
+      const place = clamp(position, 0, count - 1);
+      lightStop(settled && !gesture && Number.isInteger(place) ? place : -1);
       const degrees = angleAt(place, count, arc).toFixed(2) + 'deg';
       if (degrees !== turn) {
         knob.style.setProperty('--dial-turn', degrees);
-        if (light) {
-          // A tiny lit cap marks the starting stop; the rest follows the spring.
-          light.setAttribute('stroke-dasharray', Math.max(.15, ringFill(place, count)).toFixed(2) + ' 100');
-        }
         turn = degrees;
       }
       if (index === shown) return;
@@ -116,6 +81,8 @@
       g.last = angle(e, g);
       knob.setPointerCapture(e.pointerId);
       knob.classList.add('is-turning');
+      lightStop(-1);
+      onTurning();
     });
     knob.addEventListener('pointermove', e => {
       const g = gesture;
@@ -145,6 +112,7 @@
       if (g.moved) seek(Math.round(read()));
       else if (e.type === 'pointerup' && Math.abs(e.clientX - g.x) > g.deadZone / 2)
         stepBy(Math.sign(e.clientX - g.x));
+      onTurning();
     }
     for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) knob.addEventListener(event, finish);
 
@@ -176,6 +144,6 @@
     return { reset, render };
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { turnDelta, stepAngle, angleAt, ringFill };
+  if (typeof module === 'object' && module.exports) module.exports = { turnDelta, stepAngle, angleAt };
   else window.archiveDial = createDial;
 })();

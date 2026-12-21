@@ -62,7 +62,7 @@ const mobileMedia=matchMedia('(max-width: 760px), (pointer: coarse) and (max-wid
 let homeY=0,activeRoute='home',detailAlbum=null,projectBack='#index',routeVersion=0;
 const home=$('#home-page'),albumSection=$('#albums'),stage=$('#album-stage'),rail=$('#album-rail'),zone=$('#dock-zone');
 const cards=[],shadows=[],prepareStacks=[],N=albums.length,coarse=matchMedia('(hover: none)');
-let phase=0,targetPhase=0,phaseV=0,revealFromDial=false,dockRAF=0,lastT=0,hoverX=null,dockCardIndex=-1,dockInfoIndex=-2,drag=null,suppressUntil=0,wheelAccum=0,wheelTime=0,step=180,zoneW=1000,cardW=150,zoneBounds=null,dockVisible=false,homeSnapUntil=0,lastDockStep=0;
+let phase=0,targetPhase=0,phaseV=0,revealFromDial=false,dockRAF=0,lastT=0,hoverX=null,dockKeyFocus=null,dockInfoIndex=-2,drag=null,suppressUntil=0,wheelAccum=0,wheelTime=0,step=180,zoneW=1000,railW=1000,cardW=150,zoneBounds=null,dockVisible=false,homeSnapUntil=0,lastDockStep=0;
 // Do not churn styles and focus attributes while a spring is settling.
 function styleValue(el,name,value){if(el.style.getPropertyValue(name)!==value)el.style.setProperty(name,value)}
 function cardVisibility(el,off){
@@ -80,23 +80,30 @@ albums.forEach((a,i)=>{const shadow=make('div','album-shadow');shadow.setAttribu
   prepareStacks.push(motion?.stack(b,albumWorks(a).slice(1,3),cover));
   const band=make('div','album-band');band.append(make('span','',a.title));b.append(band);
   b.addEventListener('click',()=>{if(performance.now()>suppressUntil)openAlbum(i)});
-  b.addEventListener('focus',wakeDock);
+  b.addEventListener('focus',()=>{
+    if(b.matches(':focus-visible')){
+      targetPhase=i;revealFromDial=false;wakeDock();
+    }
+  });
   b.addEventListener('blur',wakeDock);
   b.addEventListener('keydown',e=>{
     if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
-    e.preventDefault();targetPhase=boundAlbum(Math.round(targetPhase)+(e.key==='ArrowRight'?1:-1));wakeDock();
+    e.preventDefault();
+    const next=boundAlbum((dockKeyFocus?.index??i)+(e.key==='ArrowRight'?1:-1));
+    dockKeyFocus={index:next,from:b};
+    hoverX=null;revealFromDial=false;targetPhase=next;wakeDock();
   });
   cardVisibility(b,true);shadow.classList.add('off');rail.append(b);cards.push(b);
 });
 const albumDial=window.archiveDial($('#album-dial'),{
-  arc:[-120,120],prefix:'ALBUM',read:()=>targetPhase,name:i=>albums[i].title,
+  arc:[-120,120],prefix:'ALBUM',read:()=>targetPhase,name:i=>albums[i].title,onTurning:wakeDock,
   seek:position=>{hoverX=null;revealFromDial=true;targetPhase=boundAlbum(position);wakeDock()}
 });
 albumDial.reset(N);
 $('#album-dial').addEventListener('pointerenter',()=>{hoverX=null;wakeDock()});
-const cardMotion={s:1,sv:0,y:0,yv:0};
+const cardMotion=cards.map(()=>({s:1,sv:0,y:0,yv:0}));
 function openAlbum(i){location.hash='album/'+albums[i].id}
-function measureDock(){if(home.hidden)return;zoneW=zone.clientWidth;cardW=cards[0]?.offsetWidth||150;step=cardW+(nativeMobile?18:Math.max(18,Math.min(zoneW*.024,36)));zoneBounds=zone.getBoundingClientRect();wakeDock()}
+function measureDock(){if(home.hidden)return;zoneW=zone.clientWidth;railW=rail.clientWidth;cardW=cards[0]?.offsetWidth||150;step=cardW+(nativeMobile?18:Math.max(18,Math.min(zoneW*.024,36)));zoneBounds=zone.getBoundingClientRect();wakeDock()}
 // Exact damped spring solution; frame-rate independent and stable during slow frames.
 function spring(x,v,t,dt,k=260,d=29){const a=d/2,b=Math.sqrt(Math.max(.0001,k-a*a)),u=x-t,c=Math.cos(b*dt),s=Math.sin(b*dt),decay=Math.exp(-a*dt),q=(v+a*u)/b;return [t+decay*(u*c+q*s),decay*((-a*u+b*q)*c+(-a*q-b*u)*s)]}
 function wakeDock(){if(!dockRAF&&!home.hidden&&dockVisible&&!document.hidden){lastT=0;dockRAF=requestAnimationFrame(paintDock)}}
@@ -126,41 +133,52 @@ function paintDock(t){
   let moving=Math.abs(phase-targetPhase)>.001||Math.abs(phaseV)>.008;
   if(!moving){phase=targetPhase;phaseV=0}
 
-  const centered=boundAlbum(Math.round(phase)),card=cards[centered],shadow=shadows[centered];
-  if(dockCardIndex!==centered){
-    const previous=cards[dockCardIndex];
-    cardVisibility(card,false);card.classList.add('current');shadow.classList.remove('off');
-    if(previous){
-      if(previous===document.activeElement&&previous.matches(':focus-visible'))card.focus({preventScroll:true});
-      previous.classList.remove('current','dial-reveal');cardVisibility(previous,true);shadows[dockCardIndex].classList.add('off');
+  const centered=boundAlbum(Math.round(phase)),touch=nativeMobile||coarse.matches;
+  // Render every album once in catalog order. No modulo means neither edge wraps.
+  const positions=cards.map((_,i)=>(i-phase)*step);
+  const visible=positions.map(x=>Math.abs(x)<railW/2+cardW*.25);
+  if(dockKeyFocus&&document.activeElement!==dockKeyFocus.from)dockKeyFocus=null;
+  const focused=cards.indexOf(document.activeElement);
+  const nearest=hoverX===null||drag?null:boundAlbum(Math.round(phase+hoverX/step));
+  const hovered=nearest!==null&&Math.abs(positions[nearest]-hoverX)<cardW*.56?nearest:-1;
+  const emphasis=hovered>=0?hovered:focused>=0&&cards[focused].matches(':focus-visible')?focused:touch?centered:-1;
+  const settled=!moving&&!drag?.moved&&Number.isInteger(phase);
+  albumDial.render(phase,centered,settled);info(centered);
+
+  for(let i=0;i<N;i++){
+    const card=cards[i],shadow=shadows[i],st=cardMotion[i];
+    const emphasized=i===emphasis&&!drag&&visible[i];
+    const scale=rm||!emphasized?1:touch?1.12:1.115;
+    const lift=rm||!emphasized?0:touch?-10:-24;
+    if(rm){st.s=1;st.y=0;st.sv=st.yv=0}
+    else {
+      [st.s,st.sv]=spring(st.s,st.sv,scale,dt,265,25);
+      [st.y,st.yv]=spring(st.y,st.yv,lift,dt,260,25);
+      if(Math.abs(st.s-scale)<.0008&&Math.abs(st.sv)<.008){st.s=scale;st.sv=0}
+      if(Math.abs(st.y-lift)<.06&&Math.abs(st.yv)<.3){st.y=lift;st.yv=0}
+      moving||=!!(st.sv||st.yv)||Math.abs(st.s-scale)>.0008||Math.abs(st.y-lift)>.06;
     }
-    dockCardIndex=centered;
+    const dx=positions[i].toFixed(2)+'px';
+    styleValue(card,'--dx',dx);styleValue(card,'--scale',st.s.toFixed(4));
+    styleValue(card,'--lift',st.y.toFixed(2)+'px');
+    card.classList.toggle('current',i===centered||emphasized);
+    const reveal=revealFromDial&&!drag&&i===centered&&Math.abs(phase-centered)<.16;
+    if(reveal&&!card.classList.contains('dial-reveal'))prepareStacks[i]?.();
+    card.classList.toggle('dial-reveal',reveal);
+    if(visible[i])cardVisibility(card,false);
+    styleValue(shadow,'--dx',dx);styleValue(shadow,'--shadow-scale',(1+Math.max(0,-st.y)*.006).toFixed(3));
+    styleValue(shadow,'--shadow-alpha',(.82-Math.min(.32,Math.max(0,-st.y)*.007)).toFixed(3));
+    shadow.classList.toggle('off',!visible[i]);
   }
-  albumDial.render(phase,centered);info(centered);
-  const offset=centered-phase,x=offset*cardW*.82,touch=nativeMobile||coarse.matches;
-  const emphasized=!drag&&(touch||card.matches(':focus-visible')||(hoverX!==null&&Math.abs(x-hoverX)<cardW*.55));
-  const scale=rm||!emphasized?1:touch?1.12:1.115;
-  const lift=rm||!emphasized?0:touch?-10:-24;
-  const st=cardMotion;
-  if(rm){st.s=1;st.y=0;st.sv=st.yv=0}
-  else{
-    [st.s,st.sv]=spring(st.s,st.sv,scale,dt,265,25);
-    [st.y,st.yv]=spring(st.y,st.yv,lift,dt,260,25);
-    if(Math.abs(st.s-scale)<.0008&&Math.abs(st.sv)<.008){st.s=scale;st.sv=0}
-    if(Math.abs(st.y-lift)<.06&&Math.abs(st.yv)<.3){st.y=lift;st.yv=0}
-    moving||=!!(st.sv||st.yv);
+  if(dockKeyFocus&&visible[dockKeyFocus.index]){
+    const next=dockKeyFocus.index;dockKeyFocus=null;cards[next].focus({preventScroll:true});
+  }else if(focused>=0&&!visible[focused]){
+    // Do not leave keyboard focus on a card that just moved out of the frame.
+    if(cards[focused].matches(':focus-visible'))$('#album-dial .dial-knob').focus({preventScroll:true});
+    else cards[focused].blur();
   }
-  const dx=x.toFixed(2)+'px';
-  // Swap the one visible cover at the midpoint, as it fades in the direction of travel.
-  const alpha=1-2*Math.abs(offset);
-  styleValue(card,'--dx',dx);styleValue(card,'--scale',st.s.toFixed(4));
-  styleValue(card,'--lift',st.y.toFixed(2)+'px');styleValue(card,'--alpha',alpha.toFixed(3));
-  const reveal=revealFromDial&&!drag&&Math.abs(offset)<.16;
-  if(reveal&&!card.classList.contains('dial-reveal'))prepareStacks[centered]?.();
-  card.classList.toggle('dial-reveal',reveal);
-  styleValue(shadow,'--dx',dx);styleValue(shadow,'--shadow-scale',(1+Math.max(0,-st.y)*.006).toFixed(3));
-  styleValue(shadow,'--shadow-alpha',(alpha*(.82-Math.min(.32,Math.max(0,-st.y)*.007))).toFixed(3));
-  if(moving&&!rm)dockRAF=requestAnimationFrame(paintDock);
+  for(let i=0;i<N;i++)if(!visible[i])cardVisibility(cards[i],true);
+  if(moving&&!rm&&!dockRAF)dockRAF=requestAnimationFrame(paintDock);
 }
 function getBounds(){zoneBounds=zone.getBoundingClientRect();return zoneBounds}
 function inCardZone(e){const bounds=zoneBounds||getBounds();const y=e.clientY-bounds.top;return nativeMobile?y>=0&&y<Math.min(bounds.height,cardW*1.35+24):y>bounds.height*.08&&y<bounds.height*.67}
@@ -176,7 +194,8 @@ zone.addEventListener('pointermove',e=>{
   }
   if(e.pointerType==='mouse'&&!nativeMobile&&!e.target.closest('.archive-dial')){
     const bounds=zoneBounds||getBounds();
-    hoverX=inCardZone(e)?e.clientX-bounds.left-zoneW/2:null;wakeDock();
+    const x=e.clientX-bounds.left-zoneW/2;
+    hoverX=inCardZone(e)&&Math.abs(x)<railW/2?x:null;wakeDock();
   }
 });
 zone.addEventListener('pointerleave',()=>{hoverX=null;wakeDock()});
@@ -201,9 +220,6 @@ function snapHome(to){homeSnapUntil=performance.now()+720;window.scrollTo({top:t
 addEventListener('wheel',e=>{if(nativeMobile||e.ctrlKey||e.metaKey||e.defaultPrevented||home.hidden)return;const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY),d=wheelPixels(e,horizontal?e.deltaX:e.deltaY),now=performance.now();if(!d)return;const atDock=scrollY>=albumSection.offsetTop-12;if(!horizontal&&!e.shiftKey&&now<homeSnapUntil){e.preventDefault();return}if(!atDock&&!horizontal&&!e.shiftKey&&d>3){e.preventDefault();snapHome(albumSection.offsetTop);return}const onDock=zone.contains(e.target)&&inCardZone(e);if(atDock&&!horizontal&&!e.shiftKey&&!onDock&&d<-3){e.preventDefault();snapHome(0);return}if(atDock&&(onDock||horizontal||e.shiftKey)){e.preventDefault();if(now-wheelTime>160)wheelAccum=0;wheelTime=now;wheelAccum+=d;if(Math.abs(wheelAccum)>=4&&now-lastDockStep>90){targetPhase=boundAlbum(Math.round(targetPhase)+Math.sign(wheelAccum));revealFromDial=false;lastDockStep=now;wheelAccum=0;hoverX=null;wakeDock()}}},{passive:false});
 addEventListener('scroll',()=>{zoneBounds=null},{passive:true});addEventListener('resize',measureDock);if(typeof ResizeObserver==='function')new ResizeObserver(measureDock).observe(zone);if(typeof IntersectionObserver==='function'){new IntersectionObserver(entries=>{dockVisible=entries[0].isIntersecting;if(dockVisible){measureDock();wakeDock()}else if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}},{threshold:.05}).observe(stage)}else dockVisible=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeDock()});
 let currentWorks=[],workCards=[],workIndex=-1,workRAF=0,workSpacing=300,workStep=0,workStart=0,workLayoutWidth=0,workPosition=0,workTarget=0,workLast=0,workV=0;const workScroll=$('#work-scroll'),workStage=$('#work-stage');const albumPositions=new Map();let currentAlbum=null;
-const workDial=window.archiveDial($('#work-dial'),{
-  prefix:'WORK',read:()=>workTarget,seek:gotoWork,name:i=>currentWorks[i].title
-});
 function measureWorks(){
   if(activeRoute!=='album')return;
   const height=workStage.clientHeight,viewport=document.documentElement.clientHeight||innerHeight,width=workStage.clientWidth;
@@ -244,7 +260,7 @@ function updateWork(i) {
 
 }
 function wakeWorks(){if(!workRAF&&activeRoute==='album'&&!document.hidden){workLast=0;workRAF=requestAnimationFrame(paintWorks)}}
-function paintWorks(t){workRAF=0;if(activeRoute!=='album'||!workCards.length||document.hidden)return;const target=Math.max(0,Math.min(currentWorks.length-1,workTarget));const dt=workLast?Math.min(.032,(t-workLast)/1000):1/60;workLast=t;if(workDrag?.moved){workPosition=target;workV=0}else if(reduced.matches){workPosition=Math.round(target);workV=0}else [workPosition,workV]=spring(workPosition,workV,target,dt,245,26);const moving=Math.abs(workPosition-target)>.001||Math.abs(workV)>.004;if(!moving){workPosition=target;workV=0}const i=Math.max(0,Math.min(currentWorks.length-1,Math.round(workPosition)));updateWork(i);workDial.render(workPosition,i);workCards.forEach((b,j)=>{const d=j-workPosition,ad=Math.abs(d);if(ad>1.7&&b.classList.contains('off'))return;styleValue(b,'--dy',(d*workSpacing).toFixed(2)+'px');styleValue(b,'--scale',(1-.32*Math.min(ad,1)-.12*Math.min(Math.max(ad-1,0),1)).toFixed(4));styleValue(b,'--alpha',Math.max(0,Math.min(1,1-(ad>1?(ad-1)*1.5:0))).toFixed(3));b.classList.toggle('current',j===i);cardVisibility(b,ad>1.5)});if(moving&&!reduced.matches)workRAF=requestAnimationFrame(paintWorks)}
+function paintWorks(t){workRAF=0;if(activeRoute!=='album'||!workCards.length||document.hidden)return;const target=Math.max(0,Math.min(currentWorks.length-1,workTarget));const dt=workLast?Math.min(.032,(t-workLast)/1000):1/60;workLast=t;if(workDrag?.moved){workPosition=target;workV=0}else if(reduced.matches){workPosition=Math.round(target);workV=0}else [workPosition,workV]=spring(workPosition,workV,target,dt,245,26);const moving=Math.abs(workPosition-target)>.001||Math.abs(workV)>.004;if(!moving){workPosition=target;workV=0}const i=Math.max(0,Math.min(currentWorks.length-1,Math.round(workPosition)));updateWork(i);workCards.forEach((b,j)=>{const d=j-workPosition,ad=Math.abs(d);if(ad>1.7&&b.classList.contains('off'))return;styleValue(b,'--dy',(d*workSpacing).toFixed(2)+'px');styleValue(b,'--scale',(1-.32*Math.min(ad,1)-.12*Math.min(Math.max(ad-1,0),1)).toFixed(4));styleValue(b,'--alpha',Math.max(0,Math.min(1,1-(ad>1?(ad-1)*1.5:0))).toFixed(3));b.classList.toggle('current',j===i);cardVisibility(b,ad>1.5)});if(moving&&!reduced.matches)workRAF=requestAnimationFrame(paintWorks)}
 let workWheelAt=0,workWheelSum=0,workWheelLast=0;
 const workRail=$('#work-rail');let workDrag=null,workSuppress=0;
 workRail.addEventListener('wheel',e=>{if(activeRoute!=='album'||e.ctrlKey||e.metaKey)return;e.preventDefault();if(!currentWorks.length)return;const d=wheelPixels(e,e.deltaY||e.deltaX);if(!d)return;const now=performance.now();if(now-workWheelLast>120)workWheelSum=0;workWheelLast=now;workWheelSum+=d;if(Math.abs(workWheelSum)>=4&&now-workWheelAt>90){gotoWork(Math.round(workTarget)+Math.sign(workWheelSum)*Math.min(3,Math.max(1,Math.round(Math.abs(workWheelSum)/110))));workWheelAt=now;workWheelSum=0}},{passive:false});
@@ -320,8 +336,8 @@ addEventListener('wheel',e=>{if(nativeMobile||reduced.matches||e.defaultPrevente
  addEventListener('scroll',wakeWorks,{passive:true});addEventListener('resize',measureWorks);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}}else wakeWorks()});if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(nativeMobile&&activeRoute==='album'&&!workDrag?.moved)measureWorks()}).observe($('#work-rail'));addEventListener('keydown',e=>{if(activeRoute==='album'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&['ArrowDown','ArrowUp'].includes(e.key)&&!e.target.matches('input,textarea,select')){e.preventDefault();gotoWork(Math.round(workTarget)+(e.key==='ArrowDown'?1:-1))}});
 function projectCard(p,from){const a=make('a','index-item');a.href='#project/'+encodeURIComponent(p.id)+(from?'?album='+encodeURIComponent(from):'');a.append(cover(p,false));const cap=make('div','index-caption');cap.append(make('span','',p.title),make('span','',p.year||''));a.append(cap);const meta=[p.label,p.tools].filter(Boolean).join(' · ');if(meta)a.append(make('p','index-meta',meta));if(p.text)a.append(make('p','index-description',p.text));return a}
 function youtubeLink(){const a=make('a','youtube-link','YouTube · @cracker_zzz ↗');a.href='https://www.youtube.com/@cracker_zzz/videos';a.target='_blank';a.rel='noopener noreferrer';return a}
-function drawAlbum(a,restore=0){currentAlbum=a;workDrag=null;workSuppress=0;workStage.classList.toggle('youtube-album',a.id==='3d');workStage.classList.toggle('film-album',a.id==='film');workStage.classList.toggle('website-album',a.id==='web');workWheelAt=workWheelLast=workWheelSum=0;currentWorks=albumWorks(a);workIndex=-1;workV=0;$('#album-page-title').textContent=a.title;const r=$('#work-rail');r.replaceChildren();workCards=[];workDial.reset(currentWorks.length);$('#work-empty').hidden=!!currentWorks.length;$('#work-current').hidden=!currentWorks.length;$('#work-scroll-label').hidden=currentWorks.length<2;if(!currentWorks.length){$('#work-empty').replaceChildren(make('strong','',a.id==='3d'?'YouTube archive':'An album in the making.'),make('span','',a.id==='3d'?'채널의 영상 목록을 연결하면 이곳에서 작품을 감상할 수 있습니다.':'아직 등록된 작품이 없습니다. 새로운 작업을 기록할 공간입니다.'));if(a.id==='3d')$('#work-empty').append(youtubeLink())}
-currentWorks.forEach((p,j)=>{const b=make('button','work-card');b.type='button';b.setAttribute('aria-label',p.title);b.append(cover(p,false));b.onclick=()=>{if(j!==workIndex)gotoWork(j);else location.hash='project/'+encodeURIComponent(p.id)+'?album='+a.id};r.append(b);workCards.push(b);});measureWorks();workPosition=Math.max(0,Math.min(currentWorks.length-1,restore));if(currentWorks.length){updateWork(Math.round(workPosition));workDial.render(workPosition,Math.round(workPosition))}workTarget=workPosition;window.scrollTo({top:0,behavior:'instant'});wakeWorks()}
+function drawAlbum(a,restore=0){currentAlbum=a;workDrag=null;workSuppress=0;workStage.classList.toggle('youtube-album',a.id==='3d');workStage.classList.toggle('film-album',a.id==='film');workStage.classList.toggle('website-album',a.id==='web');workWheelAt=workWheelLast=workWheelSum=0;currentWorks=albumWorks(a);workIndex=-1;workV=0;$('#album-page-title').textContent=a.title;const r=$('#work-rail');r.replaceChildren();workCards=[];$('#work-empty').hidden=!!currentWorks.length;$('#work-current').hidden=!currentWorks.length;$('#work-scroll-label').hidden=currentWorks.length<2;if(!currentWorks.length){$('#work-empty').replaceChildren(make('strong','',a.id==='3d'?'YouTube archive':'An album in the making.'),make('span','',a.id==='3d'?'채널의 영상 목록을 연결하면 이곳에서 작품을 감상할 수 있습니다.':'아직 등록된 작품이 없습니다. 새로운 작업을 기록할 공간입니다.'));if(a.id==='3d')$('#work-empty').append(youtubeLink())}
+currentWorks.forEach((p,j)=>{const b=make('button','work-card');b.type='button';b.setAttribute('aria-label',p.title);b.append(cover(p,false));b.onclick=()=>{if(j!==workIndex)gotoWork(j);else location.hash='project/'+encodeURIComponent(p.id)+'?album='+a.id};r.append(b);workCards.push(b);});measureWorks();workPosition=Math.max(0,Math.min(currentWorks.length-1,restore));if(currentWorks.length)updateWork(Math.round(workPosition));workTarget=workPosition;window.scrollTo({top:0,behavior:'instant'});wakeWorks()}
 function drawIndex(){const root=$('#all-index');root.replaceChildren();$('#index-total').textContent=projects.length+' projects';for(const a of [...albums,{id:'other',title:'Other projects'}]){const group=make('section','index-group');group.append(make('h2','',a.title));const g=make('div','index-grid'),works=a.id==='other'?otherWorks():albumWorks(a);g.append(...(works.length?works.map(p=>projectCard(p,a.id)):[make('p','album-placeholder',a.id==='3d'?'YouTube 영상 목록 연결 전':'No works added yet.')]));group.append(g);if(a.id==='3d')group.append(youtubeLink());root.append(group)}}
 function enter(el){el.classList.remove('page-enter');if(!reduced.matches){el.getBoundingClientRect();el.classList.add('page-enter');el.addEventListener('animationend',()=>el.classList.remove('page-enter'),{once:true})}}
 function route(){++routeVersion;const hash=location.hash.slice(1)||'home';let type=hash.split('/')[0],id=hash.split('/')[1]||'';const [pid,query='']=id.split('?');const requestedAlbum=new URLSearchParams(query).get('album');let decoded=pid;try{decoded=decodeURIComponent(pid)}catch{}
