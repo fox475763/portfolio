@@ -95,8 +95,11 @@ albums.forEach((a,i)=>{const shadow=make('div','album-shadow');shadow.setAttribu
   cardVisibility(b,true);shadow.classList.add('off');rail.append(b);cards.push(b);
 });
 const albumDial=window.archiveDial($('#album-dial'),{
-  arc:[-120,120],prefix:'ALBUM',read:()=>targetPhase,name:i=>albums[i].title,onTurning:wakeDock,
-  seek:position=>{hoverX=null;revealFromDial=true;targetPhase=boundAlbum(position);wakeDock()}
+  arc:[-120,120],prefix:'ALBUM',read:painted=>painted?phase:targetPhase,name:i=>albums[i].title,onTurning:wakeDock,
+  seek:(position,direct)=>{hoverX=null;revealFromDial=true;targetPhase=boundAlbum(position);
+    if(direct){phase=targetPhase;phaseV=0}
+    wakeDock()
+  }
 });
 albumDial.reset(N);
 $('#album-dial').addEventListener('pointerenter',()=>{hoverX=null;wakeDock()});
@@ -361,21 +364,20 @@ function drawAlbum(a,restore=0){currentAlbum=a;workDrag=null;workSuppress=0;work
 currentWorks.forEach((p,j)=>{const b=make('button','work-card');b.type='button';b.setAttribute('aria-label',p.title);b.append(cover(p,false));b.onclick=()=>{if(j!==workIndex)gotoWork(j);else location.hash='project/'+encodeURIComponent(p.id)+'?album='+a.id};r.append(b);workCards.push(b);});measureWorks();workPosition=Math.max(0,Math.min(currentWorks.length-1,restore));if(currentWorks.length)updateWork(Math.round(workPosition));workTarget=workPosition;window.scrollTo({top:0,behavior:'instant'});wakeWorks()}
 function drawIndex(){const root=$('#all-index');root.replaceChildren();$('#index-total').textContent=projects.length+' projects';for(const a of [...albums,{id:'other',title:'Other projects'}]){const group=make('section','index-group');group.append(make('h2','',a.title));const g=make('div','index-grid'),works=a.id==='other'?otherWorks():albumWorks(a);g.append(...(works.length?works.map(p=>projectCard(p,a.id)):[make('p','album-placeholder',a.id==='3d'?'YouTube 영상 목록 연결 전':'No works added yet.')]));group.append(g);if(a.id==='3d')group.append(youtubeLink());root.append(group)}}
 function enter(el){el.classList.remove('page-enter');if(!reduced.matches){el.getBoundingClientRect();el.classList.add('page-enter');el.addEventListener('animationend',()=>el.classList.remove('page-enter'),{once:true})}}
-function route({sharedAlbum=false}={}){++routeVersion;const hash=location.hash.slice(1)||'home';let type=hash.split('/')[0],id=hash.split('/')[1]||'';const [pid,query='']=id.split('?');const requestedAlbum=new URLSearchParams(query).get('album');let decoded=pid;try{decoded=decodeURIComponent(pid)}catch{}
+function route({sharedFlow=false}={}){++routeVersion;const hash=location.hash.slice(1)||'home';let type=hash.split('/')[0],id=hash.split('/')[1]||'';const [pid,query='']=id.split('?');const requestedAlbum=new URLSearchParams(query).get('album');let decoded=pid;try{decoded=decodeURIComponent(pid)}catch{}
 let a=albums.find(a=>a.id===id),p=projects.find(p=>p.id===decoded);
 const missing=(type==='album'&&!a)||(type==='project'&&!p)||!['home','albums','album','project','index','about'].includes(type);
 const routeStatus=$('#route-status');routeStatus.hidden=!missing;
 routeStatus.textContent=missing?'페이지를 찾을 수 없어 전체 작품 목록을 표시합니다.':'';
-if(missing)type='index';const previous=activeRoute,isHome=['home','albums'].includes(type);if(!home.hidden&&!isHome)homeY=scrollY;if(previous==='album'&&currentAlbum){albumPositions.set(currentAlbum.id,Math.round(workTarget));if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}}if(!isHome){hoverX=null;drag=null;zone.classList.remove('dragging');if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}}home.hidden=!isHome;$('#album-page').hidden=type!=='album';$('#index-page').hidden=type!=='index';$('#about-page').hidden=type!=='about';$('#detail-page').hidden=type!=='project';document.body.classList.toggle('detail-mode',type==='project');document.documentElement.classList.toggle('album-locked',type==='album');activeRoute=type;document.title=(type==='album'?a.title+' — ':type==='project'?p.title+' — ':'')+'Minseok Chae — Personal Archive';if(type!=='project'){releaseLocalPlayer();$('#detail-page').replaceChildren();}if(isHome){if(type==='home')window.scrollTo({top:0,behavior:'instant'});else window.scrollTo({top:Math.max(0,albumSection.offsetTop-(nativeMobile?68:0),homeY),behavior:nativeMobile?'auto':'instant'});measureDock();if(!sharedAlbum&&previous!=='home'&&previous!=='albums')enter(type==='albums'?stage:$('.intro-inner'));return}window.scrollTo({top:0,behavior:'instant'});if(type==='album'){const restore=previous==='project'?albumPositions.get(a.id)||0:0;drawAlbum(a,restore);if(!sharedAlbum){enter($('.album-context'));enter($('#work-rail'))}}else if(type==='index'){drawIndex();motion?.page(type,$('#index-page'));enter($('#index-page'))}else if(type==='about'){motion?.page(type,$('#about-page'));enter($('#about-page'))}else if(type==='project'){detailAlbum=albums.find(a=>a.id===requestedAlbum&&p.categories.includes(a.id))||albums.find(a=>p.categories.includes(a.id))||null;projectBack=detailAlbum?'#album/'+detailAlbum.id:'#index';renderDetail(p);motion?.page(type,$('#detail-page'));const media=$('.detail-media');const next=$('.detail-next a:last-child');if(next&&next.href.includes('#project/')&&detailAlbum)next.href+='?album='+detailAlbum.id;enter(media)}}
-// The album browser and its contents share the same document and artwork.
-// Keep the URL for deep links, but unfold the selected cover rather than
-// replaying the site's ordinary page entrance.
-let albumTransition=null, albumFlowVersion=0, fallbackMotion=[];
-function flushAlbumLayout(returning){
-  if(returning){
+if(missing)type='index';const previous=activeRoute,isHome=['home','albums'].includes(type);if(!home.hidden&&!isHome)homeY=scrollY;if(previous==='album'&&currentAlbum){albumPositions.set(currentAlbum.id,Math.round(workTarget));if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}}if(!isHome){hoverX=null;drag=null;zone.classList.remove('dragging');if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}}home.hidden=!isHome;$('#album-page').hidden=type!=='album';$('#index-page').hidden=type!=='index';$('#about-page').hidden=type!=='about';$('#detail-page').hidden=type!=='project';document.body.classList.toggle('detail-mode',type==='project');document.documentElement.classList.toggle('album-locked',type==='album');activeRoute=type;document.title=(type==='album'?a.title+' — ':type==='project'?p.title+' — ':'')+'Minseok Chae — Personal Archive';if(type!=='project'){releaseLocalPlayer();$('#detail-page').replaceChildren();}if(isHome){if(type==='home')window.scrollTo({top:0,behavior:'instant'});else window.scrollTo({top:Math.max(0,albumSection.offsetTop-(nativeMobile?68:0),homeY),behavior:nativeMobile?'auto':'instant'});measureDock();if(!sharedFlow&&previous!=='home'&&previous!=='albums')enter(type==='albums'?stage:$('.intro-inner'));return}window.scrollTo({top:0,behavior:'instant'});if(type==='album'){const restore=previous==='project'?albumPositions.get(a.id)||0:0;drawAlbum(a,restore);if(!sharedFlow){enter($('.album-context'));enter($('#work-rail'))}}else if(type==='index'){drawIndex();motion?.page(type,$('#index-page'));enter($('#index-page'))}else if(type==='about'){motion?.page(type,$('#about-page'));enter($('#about-page'))}else if(type==='project'){detailAlbum=albums.find(a=>a.id===requestedAlbum&&p.categories.includes(a.id))||albums.find(a=>p.categories.includes(a.id))||null;projectBack=detailAlbum?'#album/'+detailAlbum.id:'#index';renderDetail(p);if(!sharedFlow)motion?.page(type,$('#detail-page'));const media=$('.detail-media');const next=$('.detail-next a:last-child');if(next&&next.href.includes('#project/')&&detailAlbum)next.href+='?album='+detailAlbum.id;if(!sharedFlow)enter(media)}}
+// The dock, work reel and detail view share one canvas. Keep stable hash
+// links while giving the cover a continuous path between related views.
+let archiveTransition=null, flowVersion=0, fallbackMotion=[], projectReturnFocus=null;
+function flushFlowLayout(view){
+  if(view==='dock'){
     if(dockRAF)cancelAnimationFrame(dockRAF);
     lastT=0;paintDock(performance.now(),true);
-  }else{
+  }else if(view==='reel'){
     if(workRAF)cancelAnimationFrame(workRAF);
     workLast=0;paintWorks(performance.now());
   }
@@ -385,78 +387,94 @@ function visibleArtwork(el){
   const r=el.getBoundingClientRect();
   return r.width>0&&r.height>0&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight;
 }
-function albumFlowFallback(art,sourceRect,returning){
+function flowFallback(art,sourceRect,view){
   const options={duration:500,easing:'cubic-bezier(.22,.77,.21,1)'};
-  if(art&&sourceRect&&art.animate){
+  if(visibleArtwork(art)&&sourceRect&&art.animate){
     const dest=art.getBoundingClientRect();
-    if(dest.width&&dest.height){
-      fallbackMotion.push(art.animate([
-        {transformOrigin:'0 0',transform:'translate('+ (sourceRect.left-dest.left)+'px,'+(sourceRect.top-dest.top)+'px) scale('+(sourceRect.width/dest.width)+','+(sourceRect.height/dest.height)+')'},
-        {transformOrigin:'0 0',transform:'none'}
-      ],options));
-    }
+    fallbackMotion.push(art.animate([
+      {transformOrigin:'0 0',transform:'translate('+ (sourceRect.left-dest.left)+'px,'+(sourceRect.top-dest.top)+'px) scale('+(sourceRect.width/dest.width)+','+(sourceRect.height/dest.height)+')'},
+      {transformOrigin:'0 0',transform:'none'}
+    ],options));
   }
-  const others=returning
+  const others=view==='dock'
     ? stage.querySelectorAll('.dock-heading,#dock-info,#album-dial,.album-footer,.album-card:not(.current),.album-shadow,.album-leaf')
-    : workStage.querySelectorAll('.album-context,.work-info,.work-scroll-label,.work-empty,.work-card:not(.current)');
+    : view==='reel'
+    ? workStage.querySelectorAll('.album-context,.work-info,.work-scroll-label,.work-empty,.work-card:not(.current)')
+    : $('#detail-page').querySelectorAll(':scope > .back-link,.detail-copy,.media-action,.media-note,.project-summary-section,.detail-overview');
   for(const el of others)if(el.animate&&!el.hidden)
     fallbackMotion.push(el.animate([{opacity:0},{opacity:getComputedStyle(el).opacity}],{duration:310,delay:100,fill:'backwards',easing:'ease-out'}));
 }
 function handleRoute(){
-  const token=++albumFlowVersion;
-  albumTransition?.skipTransition();
-  albumTransition=null;
-  document.documentElement.classList.remove('album-flow');
+  const token=++flowVersion;
+  archiveTransition?.skipTransition();
+  archiveTransition=null;
+  const root=document.documentElement;
+  root.classList.remove('album-flow');
   document.querySelectorAll('.album-flow-art').forEach(el=>el.classList.remove('album-flow-art'));
   for(const animation of fallbackMotion)animation.cancel();
   fallbackMotion=[];
   const hash=location.hash;
-  const returning=activeRoute==='album'&&hash==='#albums';
-  const opening=!home.hidden&&hash.startsWith('#album/');
-  const index=returning?albums.indexOf(currentAlbum):opening?albums.findIndex(a=>hash==='#album/'+a.id):-1;
-  if(index<0){route();return}
-  const card=cards[index];
-  const returnFocus=returning&&(keyboardOpenedAlbum===index||document.activeElement?.matches('.work-back:focus-visible'));
-  const firstWork=albumWorks(albums[index])[0];
-  const from=returning
-    ? (workIndex===0?workCards[0]?.firstElementChild:null)
-    : (firstWork?card.querySelector('.album-front'):null);
+  const toDock=activeRoute==='album'&&hash==='#albums';
+  const fromDock=!home.hidden?albums.findIndex(a=>hash==='#album/'+a.id):-1;
+  const toReel=activeRoute==='project'&&detailAlbum&&hash==='#album/'+detailAlbum.id;
+  const projectPath=hash.split('?')[0];
+  const toProject=activeRoute==='album'&&currentWorks[workIndex]&&projectPath==='#project/'+encodeURIComponent(currentWorks[workIndex].id);
+  const index=toDock?albums.indexOf(currentAlbum):fromDock;
+  if(index<0&&!toReel&&!toProject){route();return}
+  const card=cards[index], active=document.activeElement;
+  const dockFocus=toDock&&(keyboardOpenedAlbum===index||active?.matches('.work-back:focus-visible'));
+  const view=toDock?'dock':toProject?'detail':'reel';
+  const from=toDock?(workIndex===0?workCards[0]?.firstElementChild:null)
+    : fromDock>=0?(albumWorks(albums[index]).length?card.querySelector('.album-front'):null)
+    : toProject?workCards[workIndex]?.firstElementChild
+    : $('.detail-media > .visual');
   const sourceRect=visibleArtwork(from)?from.getBoundingClientRect():null;
+  if(toProject){
+    projectReturnFocus=active?.matches(':focus-visible')&&{album:currentAlbum.id,index:workIndex,card:active===workCards[workIndex]};
+    // Use the work actually opened, not a pending wheel target.
+    workTarget=workIndex;
+  }
   function update(){
-    if(token!==albumFlowVersion||location.hash!==hash)return null;
-    if(returning){
+    if(token!==flowVersion||location.hash!==hash)return null;
+    if(toDock){
       phase=targetPhase=index;phaseV=0;revealFromDial=false;dockKeyFocus=null;
     }
-    route({sharedAlbum:true});
-    flushAlbumLayout(returning);
-    if(returnFocus)card.focus({preventScroll:true});
-    if(!returning)$('#album-page-title').focus({preventScroll:true});
-    return returning?card.querySelector('.album-front'):workCards[0]?.firstElementChild;
+    route({sharedFlow:true});
+    flushFlowLayout(view);
+    if(dockFocus)card.focus({preventScroll:true});
+    if(fromDock>=0)$('#album-page-title').focus({preventScroll:true});
+    if(toProject)$('.project-heading h1')?.focus({preventScroll:true});
+    if(toReel){
+      const focus=projectReturnFocus;
+      (focus?.album===currentAlbum.id&&focus.index===workIndex
+        ? (focus.card?workCards[workIndex]:$('#open-work')) : $('#album-page-title'))?.focus({preventScroll:true});
+      projectReturnFocus=null;
+    }
+    return view==='dock'?card.querySelector('.album-front')
+      : view==='detail'?$('.detail-media > .visual'):workCards[workIndex]?.firstElementChild;
   }
   if(reduced.matches||document.hidden){update();return}
   if(typeof document.startViewTransition!=='function'){
-    albumFlowFallback(update(),sourceRect,returning);
+    flowFallback(update(),sourceRect,view);
     return;
   }
-  const root=document.documentElement;
   root.classList.add('album-flow');
   if(sourceRect)from.classList.add('album-flow-art');
   let to=null;
-  const transition=albumTransition=document.startViewTransition(()=>{
-    if(token!==albumFlowVersion)return;
+  const transition=archiveTransition=document.startViewTransition(()=>{
+    if(token!==flowVersion)return;
     to=update();
     from?.classList.remove('album-flow-art');
     if(sourceRect&&visibleArtwork(to))to.classList.add('album-flow-art');
   });
   transition.ready.catch(()=>{
-    // If snapshotting could not start, keep the soft in-place reveal.
-    if(token===albumFlowVersion)albumFlowFallback(to,sourceRect,returning);
+    if(token===flowVersion)flowFallback(to,sourceRect,view);
   });
   transition.finished.finally(()=>{
-    if(albumTransition!==transition)return;
+    if(archiveTransition!==transition)return;
     to?.classList.remove('album-flow-art');
     from?.classList.remove('album-flow-art');
-    albumTransition=null;root.classList.remove('album-flow');
+    archiveTransition=null;root.classList.remove('album-flow');
   }).catch(()=>{});
 }
 $('.intro-link').addEventListener('click',e=>{e.preventDefault();history.pushState(null,'','#albums');activeRoute='albums';snapHome(Math.max(0,albumSection.offsetTop-(nativeMobile?68:0)))});

@@ -4,6 +4,22 @@
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const stepAngle = (count, arc) => (arc[1] - arc[0]) / Math.max(1, count - 1);
   const angleAt = (position, count, arc) => arc[0] + position * stepAngle(count, arc);
+  // Angle travels clockwise from twelve o'clock. The inner dead zone and
+  // outer release zone keep vertical/radial slips from turning the knob.
+  const gripAngle = (x, y, diameter) => {
+    const radius = Math.hypot(x, y) / diameter;
+    return radius < .22 || radius > .64 ? null : Math.atan2(x, -y) * 180 / Math.PI;
+  };
+  const gripDelta = (from, to) => {
+    if (from === null || to === null) return 0;
+    const delta = turnDelta(from, to);
+    return Math.abs(delta) <= 72 ? delta : 0;
+  };
+  const nearestStop = (angle, count, arc) => {
+    if (angle < arc[0] || angle > arc[1])
+      return Math.abs(turnDelta(angle, arc[0])) < Math.abs(turnDelta(angle, arc[1])) ? 0 : count - 1;
+    return clamp(Math.round((angle - arc[0]) / stepAngle(count, arc)), 0, count - 1);
+  };
   const number = n => String(n).padStart(2, '0');
 
   function createDial(root, { arc, prefix, read, seek, name, onTurning }) {
@@ -67,40 +83,38 @@
       seek(Math.round(read()) + amount);
     }
 
-    function angle(e, g) {
-      const x = e.clientX - g.x, y = e.clientY - g.y;
-      return Math.hypot(x, y) < g.deadZone ? null : Math.atan2(y, x) * 180 / Math.PI;
-    }
+    const angle = (e, g) => gripAngle(e.clientX - g.x, e.clientY - g.y, g.diameter);
 
     knob.addEventListener('pointerdown', e => {
       if (count < 2 || !e.isPrimary || e.button !== 0 || gesture) return;
-      e.stopPropagation();
       const box = knob.getBoundingClientRect();
-      const g = gesture = { id:e.pointerId, x:box.x + box.width / 2, y:box.y + box.height / 2,
-        deadZone:box.width * .2, start:read(), total:0, moved:false };
+      const g = { id:e.pointerId, x:box.x + box.width / 2, y:box.y + box.height / 2,
+        diameter:box.width, px:e.clientX, py:e.clientY, start:read(true), total:0, moved:false, slipped:false };
       g.last = angle(e, g);
+      if (g.last === null) return;
+      e.stopPropagation();
+      gesture = g;
       knob.setPointerCapture(e.pointerId);
       knob.classList.add('is-turning');
       lightStop(-1);
-      onTurning();
     });
     knob.addEventListener('pointermove', e => {
       const g = gesture;
       if (!g || e.pointerId !== g.id) return;
       e.stopPropagation();
-      const now = angle(e, g);
-      if (now !== null && g.last !== null) {
-        g.total += turnDelta(g.last, now);
-        g.moved ||= Math.abs(g.total) >= 5;
-        if (g.moved) {
-          const degrees = stepAngle(count, arc);
-          const next = g.start + g.total / degrees;
-          const bounded = clamp(next, 0, count - 1);
-          if (next !== bounded) g.total = (bounded - g.start) * degrees;
-          seek(bounded);
-        }
+      const samples = e.getCoalescedEvents?.();
+      for (const point of samples?.length ? samples : [e]) {
+        const now = angle(point, g);
+        g.slipped ||= now === null || Math.hypot(point.clientX - g.px, point.clientY - g.py) > 5;
+        g.total += gripDelta(g.last, now);
+        g.last = now;
+        g.moved ||= Math.abs(g.total) >= 3;
+        if (!g.moved) continue;
+        const degrees = stepAngle(count, arc);
+        const bounded = clamp(g.start + g.total / degrees, 0, count - 1);
+        g.total = (bounded - g.start) * degrees;
+        seek(bounded, true);
       }
-      g.last = now;
     });
 
     function finish(e) {
@@ -109,9 +123,9 @@
       e.stopPropagation();
       gesture = null;
       knob.classList.remove('is-turning');
+      const hit = angle(e, g);
       if (g.moved) seek(Math.round(read()));
-      else if (e.type === 'pointerup' && Math.abs(e.clientX - g.x) > g.deadZone / 2)
-        stepBy(Math.sign(e.clientX - g.x));
+      else if (e.type === 'pointerup' && !g.slipped && hit !== null) seek(nearestStop(hit, count, arc));
       onTurning();
     }
     for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) knob.addEventListener(event, finish);
@@ -144,6 +158,6 @@
     return { reset, render };
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { turnDelta, stepAngle, angleAt };
+  if (typeof module === 'object' && module.exports) module.exports = { turnDelta, stepAngle, angleAt, gripAngle, gripDelta, nearestStop };
   else window.archiveDial = createDial;
 })();
