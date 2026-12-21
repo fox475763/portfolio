@@ -15,3 +15,15 @@ test('dial detents match item count and remain usable in a small album', () => {
   assert.equal(stepAngle(12), 30);
   assert.equal(stepAngle(30), 12);
 });
+
+test('album ticks are equally spaced on the inclusive 8-to-4 arc for any count', () => {
+  const { angleAt } = require('../assets/archive-dial.js');
+  const arc = [-120,120];
+  assert.equal(angleAt(0, 1, arc), -120);
+  for (const count of [2, 4, 6, 9, 30]) {
+    const marks = Array.from({length:count}, (_, i) => angleAt(i, count, arc));
+    assert.equal(marks[0], -120);
+    assert.ok(Math.abs(marks[count - 1] - 120) < 1e-9);
+    for (let i = 1; i < count; i++) assert.ok(Math.abs(marks[i] - marks[i-1] - 240 / (count - 1)) < 1e-9);
+  }
+});

@@ -48,7 +48,7 @@ window.archiveMotion = (() => {
     main.classList.add('album-front');
     let built = false;
     function prepare() {
-      if (built || !pointer.matches || reduced.matches) return;
+      if (built) return;
       built = true;
       secondary.forEach((work,i) => {
         const page = cover(work,false);
@@ -63,8 +63,9 @@ window.archiveMotion = (() => {
         card.classList.remove('stack-folded');
       }
     }
-    card.addEventListener('focus',prepare);
-    card.addEventListener('pointerenter',prepare);
+    const onHover = () => { if (pointer.matches) prepare(); };
+    card.addEventListener('focus',onHover);
+    card.addEventListener('pointerenter',onHover);
     let frame=0;
     card.addEventListener('pointermove', e => {
       if (frame || e.buttons || reduced.matches || !pointer.matches || e.pointerType!=='mouse') return;
@@ -80,6 +81,7 @@ window.archiveMotion = (() => {
       });
     }, {passive:true});
     card.addEventListener('pointerleave',()=>{cancelAnimationFrame(frame);frame=0;});
+    return prepare;
   }
 
   function loading(image, youtube=false) {

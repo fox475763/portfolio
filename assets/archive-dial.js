@@ -2,13 +2,37 @@
 ;(function () {
   const turnDelta = (from, to) => ((to - from + 540) % 360) - 180;
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-  const wrap = (n, count) => ((n % count) + count) % count;
-  const stepAngle = count => 360 / Math.max(6, count);
+  const stepAngle = (count, arc) => arc ? (arc[1] - arc[0]) / Math.max(1, count - 1) : 360 / Math.max(6, count);
+  const angleAt = (position, count, arc) => (arc?.[0] ?? -37) + position * stepAngle(count, arc);
   const number = n => String(n).padStart(2, '0');
 
-  function createDial(root, { loop = false, prefix, read, seek, name }) {
+  function createDial(root, { arc, prefix, read, seek, name }) {
     const knob = root.querySelector('[role=slider]');
     const caption = root.querySelector('.dial-readout');
+    const needle = arc && knob.querySelector('.dial-needle-mark');
+    const ticks = arc && knob.querySelector('.dial-ticks');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let stops = [], lastPosition = null, lastDetent = -1, pulse = [];
+    const flashFrames = [
+      {backgroundColor:'#fff',boxShadow:'0 0 4px 1px #fff,0 0 7px 1px #6c6d62'},
+      {backgroundColor:'#383934',boxShadow:'none'}
+    ];
+
+    function flashTick(position) {
+      if (lastPosition === position) return;
+      const next = lastPosition === null ? Math.round(position)
+        : position >= lastPosition ? Math.floor(position + .025) : Math.ceil(position - .025);
+      if (next !== lastDetent && next >= 0 && next < count) {
+        stops[lastDetent]?.classList.remove('is-at-detent');
+        stops[next]?.classList.add('is-at-detent');
+        if (lastPosition !== null && !reduced.matches && needle?.animate) {
+          for (const animation of pulse) animation.cancel();
+          pulse = [stops[next], needle].map(el => el.animate(flashFrames, { duration:390, easing:'ease-out' }));
+        }
+        lastDetent = next;
+      }
+      lastPosition = position;
+    }
     let count = 0, gesture = null, shown = -1, turn = '', wheelRemainder = 0, wheelTime = 0;
 
     function reset(nextCount) {
@@ -19,13 +43,34 @@
       count = nextCount;
       shown = -1;
       wheelRemainder = wheelTime = 0;
-      root.hidden = count < 2;
+      root.hidden = count < (arc ? 1 : 2);
+      knob.setAttribute('aria-disabled', String(count < 2));
+      knob.tabIndex = count < 2 ? -1 : 0;
+      lastPosition = null;
+      lastDetent = -1;
+      for (const animation of pulse) animation.cancel();
+      pulse = [];
+      if (ticks) {
+        stops = [];
+        const fragment = document.createDocumentFragment();
+        for (let i = 0; i < count; i++) {
+          const tick = document.createElement('span'), mark = document.createElement('i');
+          tick.className = 'dial-tick';
+          tick.style.setProperty('--tick-turn', angleAt(i, count, arc) + 'deg');
+          tick.append(mark);
+          fragment.append(tick);
+          stops.push(mark);
+        }
+        ticks.replaceChildren(fragment);
+      }
       knob.setAttribute('aria-valuemax', String(Math.max(1, count)));
     }
 
     function render(position, index) {
       if (!count) return;
-      const degrees = (position * stepAngle(count) - 37).toFixed(2) + 'deg';
+      const place = arc ? clamp(position, 0, count - 1) : position;
+      if (arc) flashTick(place);
+      const degrees = angleAt(place, count, arc).toFixed(2) + 'deg';
       if (degrees !== turn) {
         knob.style.setProperty('--dial-turn', degrees);
         turn = degrees;
@@ -39,11 +84,6 @@
 
     function stepBy(amount) {
       seek(Math.round(read()) + amount);
-    }
-
-    function jumpTo(index) {
-      const origin = Math.round(read());
-      seek(loop ? origin + turnDelta(wrap(origin, count) * (360 / count), index * (360 / count)) / (360 / count) : index);
     }
 
     function angle(e, g) {
@@ -70,9 +110,10 @@
         g.total += turnDelta(g.last, now);
         g.moved ||= Math.abs(g.total) >= 5;
         if (g.moved) {
-          const next = g.start + g.total / stepAngle(count);
-          const bounded = loop ? next : clamp(next, 0, count - 1);
-          if (next !== bounded) g.total = (bounded - g.start) * stepAngle(count);
+          const degrees = stepAngle(count, arc);
+          const next = g.start + g.total / degrees;
+          const bounded = clamp(next, 0, count - 1);
+          if (next !== bounded) g.total = (bounded - g.start) * degrees;
           seek(bounded);
         }
       }
@@ -113,12 +154,12 @@
       if (!Object.hasOwn(steps, e.key) && e.key !== 'Home' && e.key !== 'End') return;
       e.preventDefault();
       e.stopPropagation();
-      if (e.key === 'Home' || e.key === 'End') jumpTo(e.key === 'Home' ? 0 : count - 1);
+      if (e.key === 'Home' || e.key === 'End') seek(e.key === 'Home' ? 0 : count - 1);
       else stepBy(steps[e.key]);
     });
     return { reset, render };
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { turnDelta, stepAngle };
+  if (typeof module === 'object' && module.exports) module.exports = { turnDelta, stepAngle, angleAt };
   else window.archiveDial = createDial;
 })();

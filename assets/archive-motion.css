@@ -4,17 +4,28 @@
 .album-card .album-leaf img.cover-image {object-fit:cover}
 .album-card .album-front.youtube-cover,.album-card .album-front.real-site-cover {background:var(--paper)}
 .album-card .album-band {z-index:3}
-@media (hover:hover) and (pointer:fine) and (min-width:761px) and (prefers-reduced-motion:no-preference) {
+.album-card .visual.album-leaf {
+  --side:-1;
+  transform-origin:50% 90%;
+  box-shadow:0 4px 13px #16181616,0 0 0 1px #1418140a;
+}
+.album-card .visual.album-leaf.right {--side:1}
+.dock-zone:not(.dragging) .album-card.current:not(.stack-folded).dial-reveal .visual.album-leaf {
+  opacity:1;
+  transform:translate(calc(var(--side)*14%),-12%) rotate(calc(var(--side)*7deg)) scale(.93);
+}
+@media (prefers-reduced-motion:no-preference) {
   .album-card .visual.album-leaf {
-    --side:-1;
-    transform-origin:50% 90%;
     transition:transform .47s cubic-bezier(.22,1.2,.34,1), opacity .16s ease;
-    box-shadow:0 4px 13px #16181616,0 0 0 1px #1418140a
   }
-  .album-card .visual.album-leaf.right {--side:1}
+}
+@media (hover:hover) and (pointer:fine) and (min-width:761px) {
   .dock-zone:not(.dragging) .album-card.current:not(.stack-folded):is(:hover,:focus-visible) .visual.album-leaf {
-    opacity:1; transform:translate(calc(var(--side)*14%),-12%) rotate(calc(var(--side)*7deg)) scale(.93)
+    opacity:1;
+    transform:translate(calc(var(--side)*14%),-12%) rotate(calc(var(--side)*7deg)) scale(.93);
   }
+}
+@media (hover:hover) and (pointer:fine) and (min-width:761px) and (prefers-reduced-motion:no-preference) {
   .album-card .visual.album-front {transition:transform .32s var(--ease),box-shadow .3s ease}
   .dock-zone:not(.dragging) .album-card.current:hover .visual.album-front {
     transform:perspective(820px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
@@ -122,11 +133,12 @@ html:not(.native-mobile) .album-rail {
 /* Album covers are framed as five-up on desktop, with room for each edge to fade. */
 html:not(.native-mobile) .album-stage {
   --dock-w:clamp(88px, min(15vw, 29svh), 200px);
-  --card-center:calc(var(--dock-w) / 2 + clamp(16px, 3svh, 32px));
+  --dock-top:max(126px, 23svh);
+  --card-center:calc(50svh - var(--dock-top));
 }
-html:not(.native-mobile) .dock-zone {top:max(172px, 27svh)}
+html:not(.native-mobile) .dock-zone {top:var(--dock-top)}
 html:not(.native-mobile) .dock-info {
-  top:calc(var(--card-center) + var(--dock-w) / 2 + clamp(38px, 5.6svh, 56px));
+  top:calc(var(--card-center) + var(--dock-w) / 2 + clamp(50px, 7.8svh, 68px));
 }
 .album-card .album-band {justify-content:center}
 .dock-info,.native-mobile .dock-info {
@@ -187,7 +199,7 @@ html:not(.native-mobile) .dock-info {
   inset:0;
   transform:rotate(var(--dial-turn,-37deg));
 }
-.dial-needle::after {
+.work-dial .dial-needle::after,.dial-needle-mark {
   content:"";
   position:absolute;
   top:16%;
@@ -215,7 +227,14 @@ html:not(.native-mobile) .dock-info {
   --dial-size:clamp(58px, 8.2svh, 82px);
 }
 @media(max-height:675px) {
-  html:not(.native-mobile) .dock-zone {top:max(126px, 25svh)}
+  html:not(.native-mobile) .album-stage {--dock-w:clamp(88px, min(15vw, 22svh), 148px)}
+  html:not(.native-mobile) .dock-info {
+    top:calc(var(--card-center) + var(--dock-w) / 2 + clamp(46px, 7.8svh, 53px));
+  }
+}
+@media(max-height:560px) {
+  html:not(.native-mobile) .album-stage {--card-center:calc(48svh - var(--dock-top))}
+  html:not(.native-mobile) .album-dial {--dial-size:65px}
 }
 .native-mobile .album-dial {--dial-size:clamp(57px, 10svh, 76px)}
 .native-mobile .work-dial {
@@ -230,3 +249,34 @@ html:not(.native-mobile) .dock-info {
 @media(orientation:landscape) and (max-height:600px) {
   .native-mobile .work-dial {--dial-size:46px}
 }
+
+/* The album ring spans 8 o'clock to 4 o'clock. Its marks are generated from the catalog. */
+.album-dial .dial-knob::before {content:none}
+.album-dial .dial-knob[aria-disabled="true"] {cursor:default}
+.dial-ticks,.dial-tick {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+.dial-tick {transform:rotate(var(--tick-turn));}
+.dial-tick i {
+  position:absolute;
+  width:1.5px;
+  height:5.5%;
+  top:1%;
+  left:50%;
+  border-radius:2px;
+  transform:translateX(-50%);
+  background:#81827a;
+}
+.dial-tick i.is-at-detent {background:#383934}
+.dock-info #album-count {
+  display:block;
+  line-height:1.4;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.native-mobile .dock-heading {margin-bottom:22px}
+.native-mobile .album-stage {--card-center:calc(var(--dock-w)*.64 + 20px)}
+.native-mobile .dock-zone {height:calc(var(--dock-w)*1.24 + 166px)}
+.native-mobile .dock-info {top:calc(var(--dock-w)*1.24 + 60px)}
