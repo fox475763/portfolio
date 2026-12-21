@@ -62,7 +62,7 @@ const mobileMedia=matchMedia('(max-width: 760px), (pointer: coarse) and (max-wid
 let homeY=0,activeRoute='home',detailAlbum=null,projectBack='#index';
 const home=$('#home-page'),albumSection=$('#albums'),stage=$('#album-stage'),rail=$('#album-rail'),zone=$('#dock-zone');
 const cards=[],shadows=[],prepareStacks=[],N=albums.length,coarse=matchMedia('(hover: none)');
-let phase=0,targetPhase=0,phaseV=0,revealFromDial=false,dockRAF=0,lastT=0,hoverX=null,dockKeyFocus=null,dockInfoIndex=-2,drag=null,suppressUntil=0,wheelAccum=0,wheelTime=0,step=180,zoneW=1000,railW=1000,cardW=150,zoneBounds=null,dockVisible=false,homeSnapUntil=0,lastDockStep=0;
+let phase=0,targetPhase=0,phaseV=0,revealFromDial=false,dockRAF=0,lastT=0,hoverX=null,dockKeyFocus=null,dockInfoIndex=-2,drag=null,suppressUntil=0,wheelAccum=0,wheelTime=0,step=180,zoneW=1000,railW=1000,cardW=150,zoneBounds=null,dockVisible=false,dockReady=false,homeSnapUntil=0,lastDockStep=0;
 // Do not churn styles and focus attributes while a spring is settling.
 function styleValue(el,name,value){if(el.style.getPropertyValue(name)!==value)el.style.setProperty(name,value)}
 function cardVisibility(el,off){
@@ -419,7 +419,7 @@ function drawAlbum(a,restore=0){
 }
 function drawIndex(){const root=$('#all-index');if(root.childElementCount)return;$('#index-total').textContent=projects.length+' projects';for(const a of [...albums,{id:'other',title:'Other projects'}]){const group=make('section','index-group');group.append(make('h2','',a.title));const g=make('div','index-grid'),works=a.id==='other'?otherWorks():albumWorks(a);g.append(...(works.length?works.map(p=>projectCard(p,a.id)):[make('p','album-placeholder',a.id==='3d'?'YouTube 영상 목록 연결 전':'No works added yet.')]));group.append(g);if(a.id==='3d')group.append(youtubeLink());root.append(group)}}
 function enter(el){el.classList.remove('page-enter');if(!reduced.matches){el.getBoundingClientRect();el.classList.add('page-enter');el.addEventListener('animationend',()=>el.classList.remove('page-enter'),{once:true})}}
-function route({sharedFlow=false}={}){const hash=location.hash.slice(1)||'home';let type=hash.split('/')[0],id=hash.split('/')[1]||'';const [pid,query='']=id.split('?');const requestedAlbum=new URLSearchParams(query).get('album');let decoded=pid;try{decoded=decodeURIComponent(pid)}catch{}
+function renderRoute({sharedFlow=false}={}){const hash=location.hash.slice(1)||'home';let type=hash.split('/')[0],id=hash.split('/')[1]||'';const [pid,query='']=id.split('?');const requestedAlbum=new URLSearchParams(query).get('album');let decoded=pid;try{decoded=decodeURIComponent(pid)}catch{}
 let a=albums.find(a=>a.id===id),p=projects.find(p=>p.id===decoded);
 const missing=(type==='album'&&!a)||(type==='project'&&!p)||!['home','albums','album','project','index','about'].includes(type);
 const routeStatus=$('#route-status');routeStatus.hidden=!missing;
@@ -460,6 +460,7 @@ function flowFallback(art,sourceRect,view){
     fallbackMotion.push(el.animate([{opacity:0},{opacity:getComputedStyle(el).opacity}],{duration:310,delay:100,fill:'backwards',easing:'ease-out'}));
 }
 function handleRoute(){
+  autoplay.stop();
   const token=++flowVersion;
   archiveTransition?.skipTransition();
   archiveTransition=null;
@@ -532,6 +533,136 @@ function handleRoute(){
     archiveTransition=null;root.classList.remove('album-flow');
   }).catch(()=>{});
 }
+// Auto-advance only the current, visible surface. Direct input always gets priority.
+const firstTips=new Set();
+let shownTip=null,tipTimer=0;
+function rememberTip(key){
+  if(firstTips.has(key))return false;
+  firstTips.add(key);
+  try{
+    const storageKey='archive-first-tip-'+key;
+    if(localStorage.getItem(storageKey))return false;
+    localStorage.setItem(storageKey,'1');
+  }catch{} // Private browsing still gets a once-per-page hint.
+  return true;
+}
+function hideTip(){
+  clearTimeout(tipTimer);
+  if(shownTip)shownTip.hidden=true;
+  shownTip=null;
+}
+function showTip(key,selector){
+  if(!rememberTip(key))return;
+  hideTip();
+  shownTip=$(selector);
+  shownTip.hidden=false;
+  tipTimer=setTimeout(hideTip,6400);
+}
+const playButtons={dock:$('#album-autoplay'),work:$('#work-autoplay')};
+for(const button of Object.values(playButtons))button.lang='ko';
+const playOverrides={dock:null,work:null};
+const heldPointer=new Set();
+let heldTouch=false;
+function playSurface(){
+  if(activeRoute==='album'&&currentWorks.length>1)return 'work';
+  if(!home.hidden&&dockReady&&N>1)return 'dock';
+  return null;
+}
+const enabled=surface=>playOverrides[surface]??!reduced.matches;
+function isKeyboardReading(){
+  const active=document.activeElement;
+  return active?.matches(':focus-visible:not(.archive-autoplay-toggle)')&&
+    !!active.closest('.album-card,.dial-knob,.work-card,.work-actions');
+}
+const autoplay=window.archiveAutoplay.create({
+  delay:()=>playSurface()==='dock'?2000:5000,
+  allowed:()=>{
+    const surface=playSurface();
+    return !!surface&&!document.hidden&&enabled(surface)&&!heldPointer.size&&!heldTouch&&!isKeyboardReading();
+  },
+  busy:()=>document.documentElement.classList.contains('album-flow')||
+    (playSurface()==='dock'
+      ? !!drag||albumDial.turning()||Math.abs(phase-targetPhase)>.001
+      : !!workDrag||Math.abs(workPosition-workTarget)>.002),
+  advance:()=>{
+    if(playSurface()==='dock'){
+      const n=window.archiveAutoplay.next(Math.round(targetPhase),N,true);
+      if(n===null)return false;
+      hoverX=null;revealFromDial=true;targetPhase=n;
+      if(n===0){
+        // Keep one card per album: reset to the first stop without sweeping through every album.
+        phase=0;phaseV=0;
+        if(!reduced.matches)rail.animate?.([{opacity:.58},{opacity:1}],{duration:230,easing:'ease-out'});
+      }
+      wakeDock();
+      return true;
+    }
+    const n=window.archiveAutoplay.next(Math.round(workTarget),currentWorks.length,false);
+    if(n===null)return false;
+    gotoWork(n);
+    return n<currentWorks.length-1;
+  }
+});
+function syncAutoplay(){
+  const surface=playSurface();
+  // Show the controls as soon as their respective reel is available.
+  playButtons.dock.hidden=N<2;
+  playButtons.work.hidden=activeRoute!=='album'||currentWorks.length<2;
+  for(const [name,button] of Object.entries(playButtons)){
+    button.textContent=enabled(name)?'자동 넘김 끄기':'자동 넘김 켜기';
+  }
+  if(!document.hidden){
+    if(surface==='dock')showTip('dial','#first-dial-tip');
+    else if(surface==='work'&&nativeMobile)showTip('work-mobile','#first-work-tip');
+  }
+  autoplay.restart();
+}
+for(const [name,button] of Object.entries(playButtons)){
+  button.addEventListener('click',()=>{
+    playOverrides[name]=!enabled(name);
+    syncAutoplay();
+  });
+}
+if(typeof IntersectionObserver==='function'){
+  new IntersectionObserver(([entry])=>{
+    dockReady=entry.isIntersecting&&entry.intersectionRatio>=.65;
+    if(!dockReady&&shownTip===$('#first-dial-tip'))hideTip();
+    syncAutoplay();
+  },{threshold:[0,.65]}).observe($('#album-dial'));
+}else dockReady=true;
+const passiveCapture={capture:true,passive:true};
+const activeInput=()=>{if(playSurface())autoplay.restart()};
+addEventListener('pointerdown',e=>{if(playSurface()&&e.button===0){heldPointer.add(e.pointerId);autoplay.stop()}},passiveCapture);
+for(const type of ['pointerup','pointercancel']){
+  addEventListener(type,e=>{if(heldPointer.delete(e.pointerId))activeInput()},passiveCapture);
+}
+addEventListener('touchstart',()=>{if(playSurface()){heldTouch=true;autoplay.stop()}},passiveCapture);
+for(const type of ['touchend','touchcancel']){
+  addEventListener(type,e=>{if(!e.touches.length&&heldTouch){heldTouch=false;activeInput()}},passiveCapture);
+}
+addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'&&e.target.closest?.('#dock-zone,#album-dial,#work-stage'))activeInput();
+},passiveCapture);
+for(const type of ['wheel','keydown','scroll'])addEventListener(type,activeInput,passiveCapture);
+document.addEventListener('focusin',activeInput);
+document.addEventListener('focusout',()=>queueMicrotask(activeInput));
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){heldPointer.clear();heldTouch=false;hideTip()}
+  syncAutoplay();
+});
+addEventListener('blur',()=>{heldPointer.clear();heldTouch=false;autoplay.stop()});
+addEventListener('focus',syncAutoplay);
+function onReducedChange(){
+  playOverrides.dock=playOverrides.work=null;
+  syncAutoplay();
+}
+if(reduced.addEventListener)reduced.addEventListener('change',onReducedChange);
+else if(reduced.addListener)reduced.addListener(onReducedChange);
+function route(options){
+  hideTip();
+  renderRoute(options);
+  syncAutoplay();
+}
 $('.intro-link').addEventListener('click',e=>{e.preventDefault();history.pushState(null,'','#albums');activeRoute='albums';snapHome(Math.max(0,albumSection.offsetTop-(nativeMobile?68:0)))});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&home.hidden&&!e.defaultPrevented)location.hash=activeRoute==='project'?projectBack.slice(1):'albums'});addEventListener('hashchange',handleRoute);route();
 // Type only while the landing title is visible; leave a stable accessible heading.
@@ -583,7 +714,7 @@ function syncMobileMode(){
   phase=targetPhase=boundAlbum(Math.round(phase));phaseV=0;dockInfoIndex=-2;if(nativeMobile)scrollRail.hidden=true;measureDock();wakeDock();
   if(activeRoute==='album'&&currentAlbum){const index=Math.max(0,workIndex);drawAlbum(currentAlbum,index)}
   else if(activeRoute==='albums'){window.scrollTo({top:Math.max(0,albumSection.offsetTop-(nativeMobile?68:0)),behavior:'auto'});}
-  scheduleRail();
+  scheduleRail();syncAutoplay();
 }
 if(typeof mobileMedia.addEventListener==='function')mobileMedia.addEventListener('change',syncMobileMode);else if(typeof mobileMedia.addListener==='function')mobileMedia.addListener(syncMobileMode);
 
