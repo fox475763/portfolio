@@ -1,26 +1,26 @@
 [
   {
-    "id": "2086ed3d-b0b8-4c75-8d2b-326bc645c681",
-    "title": "팬케이크 만들기",
+    "id": "87caff10-7c99-497b-8825-adcc86ad1f94",
+    "title": "행복한 하루 보내세요",
     "categories": [
       "film"
     ],
     "kind": "film",
     "label": "Film & Video",
-    "year": "2025.10",
-    "text": "팬케이크 만드는 모습을 1인칭 시점으로 촬영, 편집해서 담은 짧은 영상입니다.",
-    "url": "https://www.youtube.com/watch?v=HwQ2Q57ZLcs",
-    "video": "https://www.youtube.com/watch?v=HwQ2Q57ZLcs",
-    "cover": "https://i.ytimg.com/vi/HwQ2Q57ZLcs/maxresdefault.jpg",
+    "year": "2026.10",
+    "text": "평소와 다를 것 없는 하루를 보내던 중 우연히 누군가가 나의 행복을 빌어주는 쪽지를 발견한다면 어떨까요?\n\n누군가에게 행복을 전하는 일이 생각보다 어렵지 않을 수도 있다는 생각에서 시작한 영상입니다. \n\n우리가 일상에서 흔히 사용하는 포스트잇에 ‘행복한 하루 보내세요 :)’라는 짧은 문구를 적어 엘리베이터, 자동차 창문, 세면대, ATM기 등 사람들이 일상 속에서 자연스럽게 마주할 수 있는 다양한 장소에 붙이고 그 과정을 영상으로 담았습니다.\n\n누가 붙였는지, 누구를 위해 붙였는지 알 수 없지만 그 쪽지를 발견하고 읽는 순간만큼은 그 말이 자신을 위한 말이 되었으면 했습니다.\n\n비록 작은 포스트잇 한 장이 누군가의 하루를 행복하게 만들어 줄 수 있을지는 모르겠지만, 적어도 그 쪽지를 발견한 순간만큼은 잠시나마 기분 좋은 웃음을 지을 수 있었으면 하는 마음으로 제작하였습니다.\n\n그리고 이 영상을 보고 있는 여러분도 행복한 하루 보내세요 :)",
+    "url": "https://www.youtube.com/watch?v=UzTX1MmKsCI",
+    "video": "https://www.youtube.com/watch?v=UzTX1MmKsCI",
+    "cover": "https://i.ytimg.com/vi/UzTX1MmKsCI/maxresdefault.jpg",
     "sections": [],
     "draft": false,
     "collection": "archive",
-    "descriptionImageCaptions": [],
     "tools": "Premiere pro",
     "youtube": true,
     "embeddable": true,
     "published": "",
-    "coverSource": "YouTube thumbnail"
+    "coverSource": "YouTube thumbnail",
+    "descriptionImageCaptions": []
   },
   {
     "id": "agent",
@@ -781,26 +781,26 @@
     "descriptionImageCaptions": []
   },
   {
-    "id": "87caff10-7c99-497b-8825-adcc86ad1f94",
-    "title": "행복한 하루 보내세요",
+    "id": "2086ed3d-b0b8-4c75-8d2b-326bc645c681",
+    "title": "팬케이크 만들기",
     "categories": [
       "film"
     ],
     "kind": "film",
     "label": "Film & Video",
-    "year": "2026.10",
-    "text": "행복한 하루 보내세요!",
-    "url": "https://www.youtube.com/watch?v=UzTX1MmKsCI",
-    "video": "https://www.youtube.com/watch?v=UzTX1MmKsCI",
-    "cover": "https://i.ytimg.com/vi/UzTX1MmKsCI/maxresdefault.jpg",
+    "year": "2025.10",
+    "text": "팬케이크 만드는 모습을 1인칭 시점으로 촬영, 편집해서 담은 짧은 영상입니다.",
+    "url": "https://www.youtube.com/watch?v=HwQ2Q57ZLcs",
+    "video": "https://www.youtube.com/watch?v=HwQ2Q57ZLcs",
+    "cover": "https://i.ytimg.com/vi/HwQ2Q57ZLcs/maxresdefault.jpg",
     "sections": [],
     "draft": false,
     "collection": "archive",
+    "descriptionImageCaptions": [],
     "tools": "Premiere pro",
     "youtube": true,
     "embeddable": true,
     "published": "",
-    "coverSource": "YouTube thumbnail",
-    "descriptionImageCaptions": []
+    "coverSource": "YouTube thumbnail"
   }
 ]
