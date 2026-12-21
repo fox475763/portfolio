@@ -3,7 +3,7 @@
 .album-card .visual.album-leaf { position:absolute; inset:0; z-index:1; pointer-events:none; opacity:0; transform:scale(.84); background:var(--paper); }
 .album-card .album-leaf img.cover-image {object-fit:cover}
 .album-card .album-front.youtube-cover,.album-card .album-front.real-site-cover {background:var(--paper)}
-.album-card .album-band {z-index:3}
+
 .album-card .visual.album-leaf {
   --side:-1;
   transform-origin:50% 90%;
@@ -37,11 +37,11 @@
 .roll-slot {display:inline-grid; vertical-align:bottom; overflow:hidden; font-variant-numeric:tabular-nums; position:relative}
 .roll-slot>span {display:block}
 .roll-slot .roll-old {position:absolute; inset:0; text-align:center}
-.native-mobile .work-indicators:has(.sliding-line) {position:relative; inset:auto}
-.work-indicators:has(.sliding-line) button[aria-current=true] {border-bottom:none}
-.work-indicators .sliding-line {position:absolute; left:0; bottom:0; height:1px; background:var(--ink); pointer-events:none; transition:transform .31s var(--ease),width .25s var(--ease)}
+
+
+
 .link-arrow {display:inline-block}
-.album-contact a::after {content:' ↗';display:inline-block;margin-left:4px}
+.album-contact a::after {content:" ↗";display:inline-block;margin-left:4px}
 @media (prefers-reduced-motion:no-preference) {
   .link-arrow,.open-album>span,.intro-link .explore-arrow,.album-contact a::after {transition:translate .25s var(--ease)}
   a:is(:hover,:focus-visible) .forward,.open-album:is(:hover,:focus-visible)>span,.album-contact a:is(:hover,:focus-visible)::after {translate:3px -3px}
@@ -52,11 +52,11 @@
   .archive-ready {animation:archive-image-in .36s ease-out}
   .awaiting-image::before {animation:archive-load 1.6s ease-in-out infinite alternate}
 }
-.visual.awaiting-image::before,.description-photo-figure.awaiting-image::before {content:'';display:block;background:#e9e9e5;position:absolute;inset:0;z-index:1;pointer-events:none}
+.visual.awaiting-image::before,.description-photo-figure.awaiting-image::before {content:"";display:block;background:#e9e9e5;position:absolute;inset:0;z-index:1;pointer-events:none}
 .description-photo-figure.awaiting-image {position:relative;aspect-ratio:16/9;width:100%}
 @keyframes archive-image-in {from {opacity:0} to {opacity:1}}
 @keyframes archive-load {from{opacity:.54} to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.work-indicators .sliding-line{transition:none}}
+
 .dock-info>span {display:flex; align-items:center; justify-content:center; gap:.32em}
 @media(orientation:portrait){
   .native-mobile .work-rail {
@@ -197,12 +197,7 @@ html:not(.native-mobile) .album-rail {
   transform:none;
 }
 #dock-info #album-ko {line-height:1.55;margin:0 0 4px;overflow-wrap:anywhere;text-wrap:balance}
-#dock-info #album-count {
-  display:block;
-  line-height:1.4;
-  color:var(--sub);
-  font-variant-numeric:tabular-nums;
-}
+
 #dock-zone {
   position:relative;
   inset:auto;
@@ -370,3 +365,79 @@ html.album-flow::view-transition-old(album-flow-cover) {animation:album-flow-out
 html.album-flow::view-transition-new(album-flow-cover) {animation:album-flow-in .26s ease .13s both}
 @keyframes album-flow-in {from{opacity:0}to{opacity:1}}
 @keyframes album-flow-out {from{opacity:1}to{opacity:0}}
+
+/* One desktop design unit for artwork, type and spacing; preserve aspect ratios
+   as either the width or the available height changes. Mobile stays fluid. */
+@media(min-width:761px){
+  html:not(.native-mobile) {
+    --u:max(.67px,min(.0625vw,.117647svh));
+    --edge:calc(78 * var(--u));
+    --type-display:calc(110 * var(--u)); --type-page:calc(62 * var(--u));
+    --type-title:calc(44 * var(--u)); --type-section:calc(28 * var(--u));
+    --type-body:calc(16 * var(--u)); --type-small:calc(14 * var(--u)); --type-label:calc(11 * var(--u));
+    --space-1:calc(4 * var(--u)); --space-2:calc(8 * var(--u)); --space-3:calc(12 * var(--u));
+    --space-4:calc(16 * var(--u)); --space-5:calc(24 * var(--u)); --space-6:calc(32 * var(--u));
+    --space-7:calc(48 * var(--u)); --space-8:calc(64 * var(--u)); --space-9:calc(96 * var(--u));
+    --measure:calc(690 * var(--u));
+  }
+  html:not(.native-mobile) .shell-header {height:calc(64 * var(--u))}
+  html:not(.native-mobile) .shell-header :is(.identity,.header-right .text-button) {font-size:var(--type-small)}
+  html:not(.native-mobile) .shell-header .identity span {font-size:var(--type-label)}
+  html:not(.native-mobile) .intro {padding:calc(80 * var(--u)) var(--edge) var(--space-7);min-height:max(100svh,calc(430 * var(--u)))}
+  html:not(.native-mobile) .intro-inner {width:min(100%,calc(1160 * var(--u)))}
+  html:not(.native-mobile) .intro :is(.intro-ko,.intro-disciplines) {font-size:var(--type-body)}
+  html:not(.native-mobile) #album-stage {
+    --dock-w:calc(200 * var(--u));
+    --dock-headroom:calc(86 * var(--u));
+    padding-top:calc(92 * var(--u));
+  }
+  html:not(.native-mobile) .dock-heading h2 {font-size:var(--type-title)}
+  html:not(.native-mobile) #dock-info {margin-top:var(--space-5);font-size:var(--type-small)}
+  html:not(.native-mobile) #dock-zone {height:calc(var(--dock-headroom) + var(--dock-w) + 42 * var(--u))}
+  html:not(.native-mobile) .album-rail {--dock-gap:calc(36 * var(--u));--dock-fade:calc(54 * var(--u))}
+  html:not(.native-mobile) #album-dial {--dial-size:calc(81 * var(--u));margin-top:var(--space-4)}
+  html:not(.native-mobile) #album-dial :is(.dial-readout,.dial-album-title) {--dial-side-gap:var(--space-4)}
+  html:not(.native-mobile) #album-dial .dial-readout {left:calc(100% + var(--dial-side-gap));font-size:var(--type-label)}
+  html:not(.native-mobile) #album-dial .dial-album-title {right:calc(100% + var(--dial-side-gap));font-size:calc(20 * var(--u));max-width:calc(220 * var(--u))}
+  html:not(.native-mobile) .dial-needle-mark {width:calc(3 * var(--u))}
+  html:not(.native-mobile) .dial-tick i {width:calc(1.5 * var(--u))}
+  html:not(.native-mobile) #album-stage .album-footer {padding:var(--space-6) var(--space-4) var(--space-3)}
+  html:not(.native-mobile) .album-footer .album-contact {margin-top:var(--space-4);font-size:calc(12 * var(--u))}
+  html:not(.native-mobile) .work-stage {
+    --work-w:calc(570 * var(--u));--work-h:calc(var(--work-w) * .5625);
+    --work-copy-w:calc(365 * var(--u));--work-layout-gap:calc(84 * var(--u));
+  }
+  html:not(.native-mobile) .album-context {top:calc(99 * var(--u))}
+  html:not(.native-mobile) .work-current h2 {font-size:var(--type-title)}
+  html:not(.native-mobile) .work-current .work-description {font-size:calc(15 * var(--u));margin-top:var(--space-4)}
+  html:not(.native-mobile) .work-actions {margin-top:var(--space-3)}
+  html:not(.native-mobile) .work-actions :is(.work-back,.open-album) {min-height:calc(34 * var(--u));font-size:calc(16 * var(--u));gap:var(--space-2)}
+  html:not(.native-mobile) :is(.index-page,.about-page,.detail-page) {
+    width:min(calc(1240 * var(--u)),calc(100% - 2 * var(--edge)));
+    padding-top:calc(112 * var(--u));
+  }
+  html:not(.native-mobile) .detail-lead {gap:calc(88 * var(--u))}
+  html:not(.native-mobile) .detail-copy .project-heading h1 {font-size:calc(52 * var(--u))}
+  html:not(.native-mobile) .detail-page>.back-link {margin-bottom:var(--space-7)}
+  html:not(.native-mobile) :is(.detail-page,.about-page) :is(.action-link,.facts div,.about-row p,.about-fields,.about-tool-list>div) {font-size:var(--type-small)}
+  html:not(.native-mobile) .about-page .about-profile-name h2 {font-size:var(--type-page)}
+  html:not(.native-mobile) .index-caption {font-size:calc(17 * var(--u))}
+  html:not(.native-mobile) :is(.index-description,.index-meta,.index-caption>span:last-child) {font-size:var(--type-small)}
+}
+
+/* A little extra grab room without making the drawn dial bigger. */
+.dial-knob::before {content:"";position:absolute;inset:-7px;border-radius:inherit}
+.native-mobile .dial-knob::before {inset:-10px}
+
+/* Touch keeps the same motion while cutting continuous paints and off-screen layers. */
+.native-mobile :is(.album-card.off,.album-shadow.off,.work-card.off) {will-change:auto}
+.native-mobile .awaiting-image::before {animation:none}
+.native-mobile .archive-ready {animation:none}
+.native-mobile .album-card .album-leaf {box-shadow:none}
+.native-mobile .album-rail {perspective:none}
+@supports(content-visibility:auto){
+  .native-mobile :is(.index-group,.detail-page>.detail-section,.detail-page>.protected-gallery) {
+    content-visibility:auto;
+    contain-intrinsic-size:auto 460px;
+  }
+}

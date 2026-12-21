@@ -8,12 +8,12 @@
   // outer release zone keep vertical/radial slips from turning the knob.
   const gripAngle = (x, y, diameter) => {
     const radius = Math.hypot(x, y) / diameter;
-    return radius < .22 || radius > .64 ? null : Math.atan2(x, -y) * 180 / Math.PI;
+    return radius < .115 || radius > 1.05 ? null : Math.atan2(x, -y) * 180 / Math.PI;
   };
   const gripDelta = (from, to) => {
     if (from === null || to === null) return 0;
     const delta = turnDelta(from, to);
-    return Math.abs(delta) <= 72 ? delta : 0;
+    return Math.abs(delta) <= 88 ? delta : 0;
   };
   const nearestStop = (angle, count, arc) => {
     if (angle < arc[0] || angle > arc[1])
@@ -83,38 +83,53 @@
       seek(Math.round(read()) + amount);
     }
 
-    const angle = (e, g) => gripAngle(e.clientX - g.x, e.clientY - g.y, g.diameter);
+    function sample(e,g) {
+      const x=e.clientX-g.x,y=e.clientY-g.y;
+      return { x,y,angle:gripAngle(x,y,g.diameter) };
+    }
+    function travel(from,to,diameter) {
+      const dx=to.x-from.x,dy=to.y-from.y,length=dx*dx+dy*dy;
+      const closest=length?clamp(-(from.x*dx+from.y*dy)/length,0,1):0;
+      const radius=Math.hypot(from.x+closest*dx,from.y+closest*dy)/diameter;
+      // A chord crossing the middle is a reposition, not a sudden quarter-turn.
+      const grip=clamp((radius-.115)/.13,0,1);
+      return gripDelta(from.angle,to.angle)*grip*1.14;
+    }
 
     knob.addEventListener('pointerdown', e => {
       if (count < 2 || !e.isPrimary || e.button !== 0 || gesture) return;
       const box = knob.getBoundingClientRect();
       const g = { id:e.pointerId, x:box.x + box.width / 2, y:box.y + box.height / 2,
         diameter:box.width, px:e.clientX, py:e.clientY, start:read(true), total:0, moved:false, slipped:false };
-      g.last = angle(e, g);
-      if (g.last === null) return;
+      g.last = sample(e,g);
       e.stopPropagation();
       gesture = g;
       knob.setPointerCapture(e.pointerId);
       knob.classList.add('is-turning');
       lightStop(-1);
     });
+    knob.addEventListener('dragstart', e=>e.preventDefault());
     knob.addEventListener('pointermove', e => {
       const g = gesture;
       if (!g || e.pointerId !== g.id) return;
       e.stopPropagation();
       const samples = e.getCoalescedEvents?.();
+      let goal=null;
       for (const point of samples?.length ? samples : [e]) {
-        const now = angle(point, g);
-        g.slipped ||= now === null || Math.hypot(point.clientX - g.px, point.clientY - g.py) > 5;
-        g.total += gripDelta(g.last, now);
-        g.last = now;
-        g.moved ||= Math.abs(g.total) >= 3;
+        const now = sample(point,g);
+        g.slipped ||= Math.hypot(point.clientX - g.px, point.clientY - g.py) > 4;
+        const delta=travel(g.last,now,g.diameter);
+        g.last=now;
+        if(!delta)continue;
+        g.total+=delta;
+        g.moved ||= Math.abs(g.total) >= 2;
         if (!g.moved) continue;
         const degrees = stepAngle(count, arc);
         const bounded = clamp(g.start + g.total / degrees, 0, count - 1);
         g.total = (bounded - g.start) * degrees;
-        seek(bounded, true);
+        goal=bounded;
       }
+      if(goal!==null)seek(goal,true);
     });
 
     function finish(e) {
@@ -123,7 +138,7 @@
       e.stopPropagation();
       gesture = null;
       knob.classList.remove('is-turning');
-      const hit = angle(e, g);
+      const hit = sample(e,g).angle;
       if (g.moved) seek(Math.round(read()));
       else if (e.type === 'pointerup' && !g.slipped && hit !== null) seek(nearestStop(hit, count, arc));
       onTurning();
@@ -155,7 +170,7 @@
       if (e.key === 'Home' || e.key === 'End') seek(e.key === 'Home' ? 0 : count - 1);
       else stepBy(steps[e.key]);
     });
-    return { reset, render };
+    return { reset, render, turning:()=>gesture!==null };
   }
 
   if (typeof module === 'object' && module.exports) module.exports = { turnDelta, stepAngle, angleAt, gripAngle, gripDelta, nearestStop };

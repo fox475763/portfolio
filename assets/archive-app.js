@@ -34,18 +34,18 @@ const $=s=>document.querySelector(s);const make=(tag,cls,text)=>{const e=documen
 function safeUrl(s,asset=false){if(typeof s!=='string'||!s.trim())return '';s=s.trim();if(asset&&/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(s))return s;try{const u=new URL(s,location.href);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)return u.href;if(u.protocol==='file:'&&s==='ilsan-v113.html')return u.href;if(asset&&u.protocol==='file:'&& !/^[a-z][a-z0-9+.-]*:/i.test(s)&&!s.startsWith('//'))return u.href}catch{}return ''}
 function ytId(s){try{const u=new URL(s);if(u.protocol!=='https:'||u.username||u.password||u.port)return '';let id='';if(['youtu.be','www.youtu.be'].includes(u.hostname))id=u.pathname.split('/')[1];else if(['youtube.com','www.youtube.com','m.youtube.com','www.youtube-nocookie.com'].includes(u.hostname))id=u.searchParams.get('v')||u.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1];return /^[\w-]{11}$/.test(id||'')?id:''}catch{return ''}}
 // High-resolution first; retain the full thumbnail, including its native aspect ratio.
-function youtubeThumbnail(p,el){
+function youtubeThumbnail(p,el,hero){
  const id=ytId(p.video),im=make('img','cover-image');
  im.alt=p.title+' — 작품 이미지';im.loading='lazy';im.decoding='async';
  const base='https://i.ytimg.com/vi/'+id+'/';
  const original=safeUrl(p.cover,true);
  const custom=original&&!/^https:\/\/i\.ytimg\.com\/vi\/[\w-]{11}\/(?:maxresdefault|hq720|sddefault|hqdefault|mqdefault|default)\.jpg$/i.test(original);
- const options=[...new Set([...(custom?[original]:[]),...['maxresdefault','hq720','sddefault','hqdefault','mqdefault'].map(x=>base+x+'.jpg')])];
+ const options=[...new Set([...(custom?[original]:[]),...(nativeMobile&&!hero?['mqdefault','hqdefault','maxresdefault']:['maxresdefault','hq720','sddefault','hqdefault','mqdefault']).map(x=>base+x+'.jpg')])];
  const pending=make('span','youtube-cover-fallback',p.title);el.append(pending);let i=0;const next=()=>{if(i>=options.length){im.remove();el.classList.remove("awaiting-image");pending.textContent=p.title;return}im.src=options[i++]};
  im.addEventListener('error',next);im.addEventListener('load',()=>{if(im.naturalWidth<200){next();return}im.classList.add('loaded');pending.remove()});el.append(im);motion?.loading(im,true);next();
 }
 function gamttizIntro(){const el=make('div','visual gamttiz-intro-cover');el.setAttribute('aria-label','GAMTTIZ 인트로 화면 — 원본 코드 기반 재현');const scene=make('div','gamttiz-intro-scene'),lock=make('div','gamttiz-intro-lockup'),letters=make('div','gamttiz-intro-letters');for(const c of 'GAMTTIZ')letters.append(make('span','',c));lock.append(letters,make('div','gamttiz-intro-subtitle','French Fry Lovers'));scene.append(lock);el.append(scene);return el}
-function cover(p,badge=true){let el;const id=ytId(p.video);if(id){el=make('div','visual generic-cover youtube-cover');youtubeThumbnail(p,el)}else if(safeUrl(p.cover,true)){el=make('div','visual generic-cover'+(p.kind==='web'?' real-site-cover':p.localVideo?' local-film-cover':''));const im=make('img','cover-image');im.src=safeUrl(p.cover,true);im.decoding='async';im.alt=p.title+' — 작품 이미지';im.loading='lazy';im.addEventListener('error',()=>{im.remove();el.append(make('strong','',p.title));el.append(make('span','mock-label','IMAGE UNAVAILABLE'))},{once:true});el.append(im);motion?.loading(im)}else if(p.id==='gamttiz'&&p.mock==='gamttiz-intro'){el=gamttizIntro()}else{const t=document.getElementById('mock-'+p.mock);if(t)el=t.content.firstElementChild.cloneNode(true);else{el=make('div','visual generic-cover');el.append(make('strong','',p.title),make('span','mock-label','COVER TO BE ADDED'))}}el.removeAttribute('aria-hidden');if(badge)el.append(make('span','media-type',kinds[p.kind]||'Work'));return el}
+function cover(p,badge=true,hero=false){let el;const id=ytId(p.video);if(id){el=make('div','visual generic-cover youtube-cover');youtubeThumbnail(p,el,hero)}else if(safeUrl(p.cover,true)){el=make('div','visual generic-cover'+(p.kind==='web'?' real-site-cover':p.localVideo?' local-film-cover':''));const im=make('img','cover-image');im.src=safeUrl(p.cover,true);im.decoding='async';im.alt=p.title+' — 작품 이미지';im.loading='lazy';im.addEventListener('error',()=>{im.remove();el.append(make('strong','',p.title));el.append(make('span','mock-label','IMAGE UNAVAILABLE'))},{once:true});el.append(im);motion?.loading(im)}else if(p.id==='gamttiz'&&p.mock==='gamttiz-intro'){el=gamttizIntro()}else{const t=document.getElementById('mock-'+p.mock);if(t)el=t.content.firstElementChild.cloneNode(true);else{el=make('div','visual generic-cover');el.append(make('strong','',p.title),make('span','mock-label','COVER TO BE ADDED'))}}el.removeAttribute('aria-hidden');if(badge)el.append(make('span','media-type',kinds[p.kind]||'Work'));return el}
 const {releaseLocalPlayer,playYoutube,playLocalVideo}=window.archiveMediaFactory({make,safeUrl,ytId});
 const renderDetail=window.archiveDetailFactory({make,safeUrl,ytId,cover,releaseLocalPlayer,playYoutube,playLocalVideo,getContext:()=>({detailAlbum,projectBack,labels,projects,albumWorks,$})});
 
@@ -59,7 +59,7 @@ const otherWorks=()=>ungrouped;
 const pad=n=>String(n).padStart(2,'0');const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 $('#album-range').textContent=albums.length===1?'01':'01—'+pad(albums.length);
 const mobileMedia=matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 1024px), (pointer: coarse) and (max-height: 600px)');let nativeMobile=mobileMedia.matches;document.documentElement.classList.toggle('native-mobile',nativeMobile);
-let homeY=0,activeRoute='home',detailAlbum=null,projectBack='#index',routeVersion=0;
+let homeY=0,activeRoute='home',detailAlbum=null,projectBack='#index';
 const home=$('#home-page'),albumSection=$('#albums'),stage=$('#album-stage'),rail=$('#album-rail'),zone=$('#dock-zone');
 const cards=[],shadows=[],prepareStacks=[],N=albums.length,coarse=matchMedia('(hover: none)');
 let phase=0,targetPhase=0,phaseV=0,revealFromDial=false,dockRAF=0,lastT=0,hoverX=null,dockKeyFocus=null,dockInfoIndex=-2,drag=null,suppressUntil=0,wheelAccum=0,wheelTime=0,step=180,zoneW=1000,railW=1000,cardW=150,zoneBounds=null,dockVisible=false,homeSnapUntil=0,lastDockStep=0;
@@ -111,7 +111,7 @@ function openAlbum(i){
   if(activeRoute==='home'){history.replaceState(history.state,'','#albums');activeRoute='albums'}
   location.hash='album/'+albums[i].id;
 }
-function measureDock(){if(home.hidden)return;zoneW=zone.clientWidth;railW=rail.clientWidth;cardW=cards[0]?.offsetWidth||150;step=cardW+(nativeMobile?18:Math.max(18,Math.min(zoneW*.024,36)));zoneBounds=zone.getBoundingClientRect();wakeDock()}
+function measureDock(){if(home.hidden)return;zoneW=zone.clientWidth;railW=rail.clientWidth;cardW=cards[0]?.offsetWidth||150;step=cardW+(nativeMobile?18:cardW*.18);zoneBounds=zone.getBoundingClientRect();wakeDock()}
 // Exact damped spring solution; frame-rate independent and stable during slow frames.
 function spring(x,v,t,dt,k=260,d=29){const a=d/2,b=Math.sqrt(Math.max(.0001,k-a*a)),u=x-t,c=Math.cos(b*dt),s=Math.sin(b*dt),decay=Math.exp(-a*dt),q=(v+a*u)/b;return [t+decay*(u*c+q*s),decay*((-a*u+b*q)*c+(-a*q-b*u)*s)]}
 function wakeDock(){if(!dockRAF&&!home.hidden&&dockVisible&&!document.hidden){lastT=0;dockRAF=requestAnimationFrame(paintDock)}}
@@ -127,7 +127,7 @@ function info(i) {
   $('#dial-album-title').textContent=a.title;
   $('#album-ko').textContent=a.desc;
   $('#album-count').textContent=n+(n===1?' work':' works');
-  motion?.reveal([$('#album-ko')]);
+  if(!nativeMobile)motion?.reveal([$('#album-ko')]);
 }
 function paintDock(t,force=false){
   dockRAF=0;
@@ -182,7 +182,7 @@ function paintDock(t,force=false){
     styleValue(card,'--dx',dx);styleValue(card,'--scale',st.s.toFixed(4));
     styleValue(card,'--lift',st.y.toFixed(2)+'px');
     card.classList.toggle('current',i===centered||(hoverNearCard?i===nearest:i===focusEmphasis));
-    const reveal=dockFromDial&&i===centered&&Math.abs(phase-centered)<.16;
+    const reveal=dockFromDial&&i===centered&&Math.abs(phase-centered)<.16&&(!nativeMobile||(settled&&!albumDial.turning()));
     if(reveal&&!card.classList.contains('dial-reveal'))prepareStacks[i]?.();
     card.classList.toggle('dial-reveal',reveal);
     if(visible[i])cardVisibility(card,false);
@@ -243,18 +243,15 @@ function wheelPixels(e,v){return v*(e.deltaMode===1?16:e.deltaMode===2?innerHeig
 function snapHome(to){homeSnapUntil=performance.now()+720;window.scrollTo({top:to,behavior:reduced.matches?'instant':'smooth'})}
 addEventListener('wheel',e=>{if(nativeMobile||e.ctrlKey||e.metaKey||e.defaultPrevented||home.hidden)return;const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY),d=wheelPixels(e,horizontal?e.deltaX:e.deltaY),now=performance.now();if(!d)return;const dockTop=albumSection.offsetTop;const atDock=scrollY>=dockTop-12;if(!horizontal&&!e.shiftKey&&now<homeSnapUntil){e.preventDefault();return}if(!atDock&&!horizontal&&!e.shiftKey&&d>3){e.preventDefault();snapHome(albumSection.offsetTop);return}const onDock=zone.contains(e.target)&&inCardZone(e);if(atDock&&scrollY<=dockTop+12&&!horizontal&&!e.shiftKey&&!onDock&&d<-3){e.preventDefault();snapHome(0);return}if(atDock&&(onDock||horizontal||e.shiftKey)){e.preventDefault();if(now-wheelTime>160)wheelAccum=0;wheelTime=now;wheelAccum+=d;if(Math.abs(wheelAccum)>=4&&now-lastDockStep>90){targetPhase=boundAlbum(Math.round(targetPhase)+Math.sign(wheelAccum));revealFromDial=false;lastDockStep=now;wheelAccum=0;hoverX=null;wakeDock()}}},{passive:false});
 addEventListener('scroll',()=>{zoneBounds=null},{passive:true});addEventListener('resize',measureDock);if(typeof ResizeObserver==='function')new ResizeObserver(measureDock).observe(zone);if(typeof IntersectionObserver==='function'){new IntersectionObserver(entries=>{dockVisible=entries[0].isIntersecting;if(dockVisible){measureDock();wakeDock()}else if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}},{threshold:.05}).observe(stage)}else dockVisible=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeDock()});
-let currentWorks=[],workCards=[],workIndex=-1,workRAF=0,workSpacing=300,workStep=0,workStart=0,workLayoutWidth=0,workPosition=0,workTarget=0,workLast=0,workV=0;const workScroll=$('#work-scroll'),workStage=$('#work-stage');const albumPositions=new Map();let currentAlbum=null;
+let currentWorks=[],workCards=[],paintedWorks=new Set(),workIndex=-1,workRAF=0,workSpacing=300,workLayoutWidth=0,workPosition=0,workTarget=0,workLast=0,workV=0;
+const workStage=$('#work-stage');const albumPositions=new Map();let currentAlbum=null;
 function measureWorks(){
   if(activeRoute!=='album')return;
   const height=workStage.clientHeight,viewport=document.documentElement.clientHeight||innerHeight,width=workStage.clientWidth;
   if(!height||!viewport||!width)return;
   const keepIndex=nativeMobile&&workIndex>=0&&workLayoutWidth>0&&Math.abs(width-workLayoutWidth)>2?workIndex:-1;
   workLayoutWidth=width;
-  workStart=nativeMobile?Math.max(0,height-viewport):0;
-  workStage.style.setProperty('--mobile-stick-top',(-workStart)+'px');
-  workStep=nativeMobile?Math.max(140,Math.min(260,height*.32)):Math.max(125,height*.32);
-  const trackHeight='100%';
-  if(workScroll.style.height!==trackHeight)workScroll.style.height=trackHeight;
+  styleValue(workStage,'--mobile-stick-top',(-Math.max(0,nativeMobile?height-viewport:0))+'px');
   if(nativeMobile){
     const rail=$('#work-rail'),railHeight=rail.clientHeight;
     if(railHeight>0&&rail.clientWidth>0){
@@ -263,7 +260,7 @@ function measureWorks(){
       if(rail.style.getPropertyValue('--mobile-fit-width')!==size)rail.style.setProperty('--mobile-fit-width',size);
     }
   }
-  workSpacing=workCards.length?(nativeMobile?workCards[0].offsetHeight*.78+Math.max(6,Math.min(14,$('#work-rail').clientHeight*.035)):workCards[0].offsetHeight*.86+32):300;
+  workSpacing=workCards.length?(nativeMobile?workCards[0].offsetHeight*.78+Math.max(6,Math.min(14,$('#work-rail').clientHeight*.035)):workCards[0].offsetHeight*.96):300;
   if(keepIndex>=0){const index=Math.max(0,Math.min(currentWorks.length-1,keepIndex));workPosition=index;workV=0;workTarget=index}
   wakeWorks()
 }
@@ -275,16 +272,44 @@ function updateWork(i) {
   workIndex=i;
   const p=currentWorks[i];
   if(!p)return;
-  counter('#work-num','WORK ',pad(i+1),' / '+pad(currentWorks.length),dir);
+  if(nativeMobile)$('#work-num').textContent='WORK '+pad(i+1)+' / '+pad(currentWorks.length);
+  else counter('#work-num','WORK ',pad(i+1),' / '+pad(currentWorks.length),dir);
   $('#work-title').textContent=p.title;
   $('#work-meta').textContent=[p.label,p.year].filter(Boolean).join(' · ');
   $('#work-description').textContent=p.youtube?(p.text||'').slice(0,180):p.text||'';
   $('#open-work').href='#project/'+encodeURIComponent(p.id)+'?album='+currentAlbum.id;
-  motion?.reveal([...$('#work-current').children,$('#open-work')]);
+  if(!nativeMobile)motion?.reveal([...$('#work-current').children,$('#open-work')]);
 
 }
 function wakeWorks(){if(!workRAF&&activeRoute==='album'&&!document.hidden){workLast=0;workRAF=requestAnimationFrame(paintWorks)}}
-function paintWorks(t){workRAF=0;if(activeRoute!=='album'||!workCards.length||document.hidden)return;const target=Math.max(0,Math.min(currentWorks.length-1,workTarget));const dt=workLast?Math.min(.032,(t-workLast)/1000):1/60;workLast=t;if(workDrag?.moved){workPosition=target;workV=0}else if(reduced.matches){workPosition=Math.round(target);workV=0}else [workPosition,workV]=spring(workPosition,workV,target,dt,245,26);const moving=Math.abs(workPosition-target)>.001||Math.abs(workV)>.004;if(!moving){workPosition=target;workV=0}const i=Math.max(0,Math.min(currentWorks.length-1,Math.round(workPosition)));updateWork(i);workCards.forEach((b,j)=>{const d=j-workPosition,ad=Math.abs(d);if(ad>1.7&&b.classList.contains('off'))return;styleValue(b,'--dy',(d*workSpacing).toFixed(2)+'px');styleValue(b,'--scale',(1-.32*Math.min(ad,1)-.12*Math.min(Math.max(ad-1,0),1)).toFixed(4));styleValue(b,'--alpha',Math.max(0,Math.min(1,1-(ad>1?(ad-1)*1.5:0))).toFixed(3));b.classList.toggle('current',j===i);cardVisibility(b,ad>1.5)});if(moving&&!reduced.matches)workRAF=requestAnimationFrame(paintWorks)}
+function paintWorks(t){
+  workRAF=0;
+  if(activeRoute!=='album'||!workCards.length||document.hidden)return;
+  const target=Math.max(0,Math.min(currentWorks.length-1,workTarget));
+  const dt=workLast?Math.min(.048,(t-workLast)/1000):1/60;
+  workLast=t;
+  if(workDrag?.moved){workPosition=target;workV=0}
+  else if(reduced.matches){workPosition=Math.round(target);workV=0}
+  else [workPosition,workV]=spring(workPosition,workV,target,dt,245,26);
+  const moving=Math.abs(workPosition-target)>.002||Math.abs(workV)>.01;
+  if(!moving){workPosition=target;workV=0}
+  const i=Math.max(0,Math.min(currentWorks.length-1,Math.round(workPosition)));
+  updateWork(i);
+  const left=Math.max(0,Math.ceil(workPosition-1.5)),right=Math.min(workCards.length-1,Math.floor(workPosition+1.5));
+  for(const j of paintedWorks)if(j<left||j>right){
+    const b=workCards[j];b.classList.remove('current');cardVisibility(b,true);paintedWorks.delete(j);
+  }
+  // Only build and update media around the visible reel, not every work in the album.
+  for(let j=left;j<=right;j++){
+    const b=workCards[j],d=j-workPosition,ad=Math.abs(d);
+    if(!b.firstElementChild)b.append(cover(currentWorks[j],false));
+    styleValue(b,'--dy',(d*workSpacing).toFixed(2)+'px');
+    styleValue(b,'--scale',(1-.32*Math.min(ad,1)-.12*Math.max(0,ad-1)).toFixed(4));
+    styleValue(b,'--alpha',Math.min(1,1-Math.max(0,ad-1)*1.5).toFixed(3));
+    b.classList.toggle('current',j===i);cardVisibility(b,false);paintedWorks.add(j);
+  }
+  if(moving&&!reduced.matches)workRAF=requestAnimationFrame(paintWorks);
+}
 let workWheelAt=0,workWheelSum=0,workWheelLast=0;
 const workRail=$('#work-rail');let workDrag=null,workSuppress=0;
 workRail.addEventListener('wheel',e=>{if(activeRoute!=='album'||e.ctrlKey||e.metaKey)return;e.preventDefault();if(!currentWorks.length)return;const d=wheelPixels(e,e.deltaY||e.deltaX);if(!d)return;const now=performance.now();if(now-workWheelLast>120)workWheelSum=0;workWheelLast=now;workWheelSum+=d;if(Math.abs(workWheelSum)>=4&&now-workWheelAt>90){gotoWork(Math.round(workTarget)+Math.sign(workWheelSum)*Math.min(3,Math.max(1,Math.round(Math.abs(workWheelSum)/110))));workWheelAt=now;workWheelSum=0}},{passive:false});
@@ -357,14 +382,43 @@ function tickPageScroll(t){
 }
 addEventListener('pointerdown',cancelPageScroll,{passive:true});addEventListener('keydown',cancelPageScroll);addEventListener('hashchange',cancelPageScroll);
 addEventListener('wheel',e=>{if(nativeMobile||reduced.matches||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||['home','albums','album'].includes(activeRoute)||Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.target.closest?.('video,iframe,input,textarea,select,[contenteditable]'))return;const d=wheelPixels(e,e.deltaY);if(!d)return;e.preventDefault();smoothDesktopScroll(d*2.2)},{passive:false});
- addEventListener('scroll',wakeWorks,{passive:true});addEventListener('resize',measureWorks);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}}else wakeWorks()});if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(nativeMobile&&activeRoute==='album'&&!workDrag?.moved)measureWorks()}).observe($('#work-rail'));addEventListener('keydown',e=>{if(activeRoute==='album'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&['ArrowDown','ArrowUp'].includes(e.key)&&!e.target.matches('input,textarea,select')){e.preventDefault();gotoWork(Math.round(workTarget)+(e.key==='ArrowDown'?1:-1))}});
+ addEventListener('resize',measureWorks);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}}else wakeWorks()});if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(nativeMobile&&activeRoute==='album'&&!workDrag?.moved)measureWorks()}).observe($('#work-rail'));addEventListener('keydown',e=>{if(activeRoute==='album'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&['ArrowDown','ArrowUp'].includes(e.key)&&!e.target.matches('input,textarea,select')){e.preventDefault();gotoWork(Math.round(workTarget)+(e.key==='ArrowDown'?1:-1))}});
 function projectCard(p,from){const a=make('a','index-item');a.href='#project/'+encodeURIComponent(p.id)+(from?'?album='+encodeURIComponent(from):'');a.append(cover(p,false));const cap=make('div','index-caption');cap.append(make('span','',p.title),make('span','',p.year||''));a.append(cap);const meta=[p.label,p.tools].filter(Boolean).join(' · ');if(meta)a.append(make('p','index-meta',meta));if(p.text)a.append(make('p','index-description',p.text));return a}
 function youtubeLink(){const a=make('a','youtube-link','YouTube · @cracker_zzz ↗');a.href='https://www.youtube.com/@cracker_zzz/videos';a.target='_blank';a.rel='noopener noreferrer';return a}
-function drawAlbum(a,restore=0){currentAlbum=a;workDrag=null;workSuppress=0;workStage.classList.toggle('youtube-album',a.id==='3d');workStage.classList.toggle('film-album',a.id==='film');workStage.classList.toggle('website-album',a.id==='web');workWheelAt=workWheelLast=workWheelSum=0;currentWorks=albumWorks(a);workIndex=-1;workV=0;$('#album-page-title').textContent=a.title;const r=$('#work-rail');r.replaceChildren();workCards=[];$('#work-empty').hidden=!!currentWorks.length;$('#work-current').hidden=$('#open-work').hidden=!currentWorks.length;$('#work-scroll-label').hidden=currentWorks.length<2;if(!currentWorks.length){$('#work-empty').replaceChildren(make('strong','',a.id==='3d'?'YouTube archive':'An album in the making.'),make('span','',a.id==='3d'?'채널의 영상 목록을 연결하면 이곳에서 작품을 감상할 수 있습니다.':'아직 등록된 작품이 없습니다. 새로운 작업을 기록할 공간입니다.'));if(a.id==='3d')$('#work-empty').append(youtubeLink())}
-currentWorks.forEach((p,j)=>{const b=make('button','work-card');b.type='button';b.setAttribute('aria-label',p.title);b.append(cover(p,false));b.onclick=()=>{if(j!==workIndex)gotoWork(j);else location.hash='project/'+encodeURIComponent(p.id)+'?album='+a.id};r.append(b);workCards.push(b);});measureWorks();workPosition=Math.max(0,Math.min(currentWorks.length-1,restore));if(currentWorks.length)updateWork(Math.round(workPosition));workTarget=workPosition;window.scrollTo({top:0,behavior:'instant'});wakeWorks()}
-function drawIndex(){const root=$('#all-index');root.replaceChildren();$('#index-total').textContent=projects.length+' projects';for(const a of [...albums,{id:'other',title:'Other projects'}]){const group=make('section','index-group');group.append(make('h2','',a.title));const g=make('div','index-grid'),works=a.id==='other'?otherWorks():albumWorks(a);g.append(...(works.length?works.map(p=>projectCard(p,a.id)):[make('p','album-placeholder',a.id==='3d'?'YouTube 영상 목록 연결 전':'No works added yet.')]));group.append(g);if(a.id==='3d')group.append(youtubeLink());root.append(group)}}
+function drawAlbum(a,restore=0){
+  const rebuild=currentAlbum!==a;
+  currentAlbum=a;workDrag=null;workSuppress=0;
+  workStage.classList.toggle('youtube-album',a.id==='3d');
+  workStage.classList.toggle('film-album',a.id==='film');
+  workStage.classList.toggle('website-album',a.id==='web');
+  workWheelAt=workWheelLast=workWheelSum=0;workIndex=-1;workV=0;
+  if(rebuild){
+    currentWorks=albumWorks(a);workCards=[];paintedWorks.clear();
+    $('#album-page-title').textContent=a.title;
+    const empty=$('#work-empty');
+    empty.hidden=!!currentWorks.length;
+    $('#work-current').hidden=$('#open-work').hidden=!currentWorks.length;
+    $('#work-scroll-label').hidden=currentWorks.length<2;
+    if(!currentWorks.length){
+      empty.replaceChildren(make('strong','',a.id==='3d'?'YouTube archive':'An album in the making.'),make('span','',a.id==='3d'?'채널의 영상 목록을 연결하면 이곳에서 작품을 감상할 수 있습니다.':'아직 등록된 작품이 없습니다. 새로운 작업을 기록할 공간입니다.'));
+      if(a.id==='3d')empty.append(youtubeLink());
+    }
+    const buttons=document.createDocumentFragment();
+    currentWorks.forEach((p,j)=>{
+      const b=make('button','work-card');b.type='button';b.setAttribute('aria-label',p.title);cardVisibility(b,true);
+      b.onclick=()=>{if(j!==workIndex)gotoWork(j);else location.hash='project/'+encodeURIComponent(p.id)+'?album='+a.id};
+      buttons.append(b);workCards.push(b);
+    });
+    workRail.replaceChildren(buttons);
+  }
+  workPosition=workTarget=Math.max(0,Math.min(currentWorks.length-1,restore));
+  measureWorks();
+  if(currentWorks.length)updateWork(Math.round(workPosition));
+  wakeWorks();
+}
+function drawIndex(){const root=$('#all-index');if(root.childElementCount)return;$('#index-total').textContent=projects.length+' projects';for(const a of [...albums,{id:'other',title:'Other projects'}]){const group=make('section','index-group');group.append(make('h2','',a.title));const g=make('div','index-grid'),works=a.id==='other'?otherWorks():albumWorks(a);g.append(...(works.length?works.map(p=>projectCard(p,a.id)):[make('p','album-placeholder',a.id==='3d'?'YouTube 영상 목록 연결 전':'No works added yet.')]));group.append(g);if(a.id==='3d')group.append(youtubeLink());root.append(group)}}
 function enter(el){el.classList.remove('page-enter');if(!reduced.matches){el.getBoundingClientRect();el.classList.add('page-enter');el.addEventListener('animationend',()=>el.classList.remove('page-enter'),{once:true})}}
-function route({sharedFlow=false}={}){++routeVersion;const hash=location.hash.slice(1)||'home';let type=hash.split('/')[0],id=hash.split('/')[1]||'';const [pid,query='']=id.split('?');const requestedAlbum=new URLSearchParams(query).get('album');let decoded=pid;try{decoded=decodeURIComponent(pid)}catch{}
+function route({sharedFlow=false}={}){const hash=location.hash.slice(1)||'home';let type=hash.split('/')[0],id=hash.split('/')[1]||'';const [pid,query='']=id.split('?');const requestedAlbum=new URLSearchParams(query).get('album');let decoded=pid;try{decoded=decodeURIComponent(pid)}catch{}
 let a=albums.find(a=>a.id===id),p=projects.find(p=>p.id===decoded);
 const missing=(type==='album'&&!a)||(type==='project'&&!p)||!['home','albums','album','project','index','about'].includes(type);
 const routeStatus=$('#route-status');routeStatus.hidden=!missing;
@@ -526,8 +580,7 @@ function syncMobileMode(){
   drag=null;hoverX=null;zone.classList.remove('dragging');suppressUntil=0;homeSnapUntil=0;scrollDrag=null;
   if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}
   phase=targetPhase=boundAlbum(Math.round(phase));phaseV=0;dockInfoIndex=-2;if(nativeMobile)scrollRail.hidden=true;measureDock();wakeDock();
-  albumPositions.clear();
-  if(activeRoute==='album'&&currentAlbum){const index=Math.max(0,workIndex);drawAlbum(currentAlbum,0);if(index>0)gotoWork(index)}
+  if(activeRoute==='album'&&currentAlbum){const index=Math.max(0,workIndex);drawAlbum(currentAlbum,index)}
   else if(activeRoute==='albums'){window.scrollTo({top:Math.max(0,albumSection.offsetTop-(nativeMobile?68:0)),behavior:'auto'});}
   scheduleRail();
 }

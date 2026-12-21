@@ -25,7 +25,8 @@ test('the circular grip ignores center crossings, radial shifts, and far outside
   assert.equal(gripAngle(0,-40,100),0);
   assert.equal(gripAngle(40,0,100),90);
   assert.equal(gripAngle(0,10,100),null);
-  assert.equal(gripAngle(0,80,100),null);
+  assert.equal(gripAngle(0,80,100),180);
+  assert.equal(gripAngle(0,106,100),null);
   assert.equal(gripDelta(gripAngle(0,-30,100),gripAngle(0,-55,100)),0);
   assert.equal(gripDelta(gripAngle(0,-40,100),null),0);
   assert.equal(gripDelta(null,gripAngle(40,0,100)),0);

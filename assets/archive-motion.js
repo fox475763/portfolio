@@ -106,24 +106,6 @@ window.archiveMotion = (() => {
     }
   }
 
-  // The marker lives inside the scrolling strip, including on touch screens.
-  function underline(nav,button) {
-    if (!button) return;
-    let line=nav.querySelector('.sliding-line');
-    if (!line) {
-      line=document.createElement('i');
-      line.className='sliding-line';
-      line.setAttribute('aria-hidden','true');
-      nav.append(line);
-    }
-    line.style.width=button.offsetWidth+'px';
-    line.style.transform='translateX('+button.offsetLeft+'px)';
-  }
-  const nav=document.getElementById('work-indicators');
-  function realign(){if(nav?.clientWidth)underline(nav,nav.querySelector('[aria-current="true"]'))}
-  if (nav && window.ResizeObserver) new ResizeObserver(realign).observe(nav);
-  document.fonts?.ready.then(realign);
-
   function arrows(root) {
     for (const link of root.querySelectorAll('.back-link,.action-link,.manage-works-link,.detail-next a,.youtube-link')) {
       if (link.querySelector('.link-arrow')) continue;
@@ -148,5 +130,5 @@ window.archiveMotion = (() => {
       root.querySelectorAll('.description-photo-figure img').forEach(image=>loading(image));
     }
   }
-  return {stack,number,reveal,underline,loading,page};
+  return {stack,number,reveal,loading,page};
 })();
