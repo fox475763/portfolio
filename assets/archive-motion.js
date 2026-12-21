@@ -6,15 +6,15 @@ window.archiveMotion = (() => {
   const playing = new WeakMap();
   function play(node, frames, options) {
     playing.get(node)?.cancel();
-    if (reduced.matches || !node.animate) return;
+    if (reduced.matches || document.hidden || !node.animate) return;
     const effect = node.animate(frames, {easing:ease, ...options});
     playing.set(node, effect);
     effect.onfinish = () => { if (playing.get(node) === effect) playing.delete(node); };
   }
   function reveal(nodes, step=40) {
     Array.from(nodes).forEach((node, i) => play(node, [
-      {opacity:0, transform:'translateY(9px)', clipPath:'inset(-4px -8px 85%)'},
-      {opacity:1, transform:'translateY(0)', clipPath:'inset(-4px -8px -5px)'}
+      {opacity:0, transform:'translateY(9px)', },
+      {opacity:1, transform:'translateY(0)', }
     ], {duration:310, delay:step*i, fill:'backwards'}));
   }
   // Only the changing digits roll. Keep the accessible value current throughout.
@@ -93,8 +93,15 @@ window.archiveMotion = (() => {
       image.removeEventListener('load',ready);
     }
     image.addEventListener('load',ready);
-    if (!youtube) image.addEventListener('error',()=>container.classList.remove('awaiting-image'),{once:true});
-    if (image.complete && image.naturalWidth) ready();
+    function failed() {
+      container.classList.remove('awaiting-image');
+      image.removeEventListener('load', ready);
+    }
+    image.addEventListener('error', failed, {once:true});
+    if (image.complete) {
+      if (image.naturalWidth) ready();
+      else failed();
+    }
   }
 
   // The marker lives inside the scrolling strip, including on touch screens.
@@ -111,8 +118,8 @@ window.archiveMotion = (() => {
     line.style.transform='translateX('+button.offsetLeft+'px)';
   }
   const nav=document.getElementById('work-indicators');
-  function realign(){if(nav.clientWidth)underline(nav,nav.querySelector('[aria-current="true"]'))}
-  if (window.ResizeObserver) new ResizeObserver(realign).observe(nav);
+  function realign(){if(nav?.clientWidth)underline(nav,nav.querySelector('[aria-current="true"]'))}
+  if (nav && window.ResizeObserver) new ResizeObserver(realign).observe(nav);
   document.fonts?.ready.then(realign);
 
   function arrows(root) {
