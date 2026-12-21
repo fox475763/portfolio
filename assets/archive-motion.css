@@ -129,6 +129,34 @@ html:not(.native-mobile) .album-rail {
   html:not(.native-mobile) .work-empty {left:calc(var(--work-rail-x) + (var(--work-w) + var(--work-layout-gap)) / 2)}
 }
 
+/* Keep album navigation in the caption, clear of the swipeable artwork. */
+.work-actions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:0 clamp(18px,3vw,36px);
+  margin-top:var(--space-4);
+}
+.work-actions .open-album,.work-actions .work-back {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin:0;
+  padding:0;
+  min-height:32px;
+  font-size:var(--type-small);
+  line-height:1.4;
+  pointer-events:auto;
+}
+.work-actions .work-back {color:var(--sub)}
+.work-actions .work-back:is(:hover,:focus-visible) {
+  color:var(--ink);
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+.native-mobile .work-actions {margin-top:4px}
+.native-mobile .work-actions :is(.open-album,.work-back) {min-height:44px;font-size:12px}
+
 /* Flow keeps the reading order and allows short screens to scroll naturally. */
 #album-stage {
   --dock-w:clamp(96px,min(15vw,28svh),200px);
@@ -180,10 +208,10 @@ html:not(.native-mobile) .album-rail {
 #album-dial .dial-album-title {
   right:calc(100% + clamp(9px,1.55vw,19px));
   width:max-content;
-  max-width:min(32vw,160px);
+  max-width:min(34vw,220px);
   text-align:right;
   color:var(--ink);
-  font-size:clamp(11px,1.1vw,14px);
+  font-size:clamp(14px,1.4vw,21px);
   font-weight:550;
   line-height:1.25;
   overflow-wrap:anywhere;
@@ -247,10 +275,10 @@ html:not(.native-mobile) .album-rail {
 }
 .dial-cap {
   position:absolute;
-  inset:8%;
+  inset:3%;
   border-radius:50%;
   background:linear-gradient(151deg,#f6f6f3,#ebebe8);
-  box-shadow:inset 0 1px 1px #fffd,inset 0 -1px 1px #686a6038,0 1px 3px #16181555,0 0 0 .7px #70716a54;
+  box-shadow:inset 0 1px 1px #fffd,inset 0 -1px 1px #686a6038,0 .7px 1.3px #16181545,0 0 0 .5px #70716a54;
 }
 .dial-needle {
   position:absolute;
