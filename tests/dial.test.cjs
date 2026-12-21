@@ -27,3 +27,17 @@ test('album ticks are equally spaced on the inclusive 8-to-4 arc for any count',
     for (let i = 1; i < count; i++) assert.ok(Math.abs(marks[i] - marks[i-1] - 240 / (count - 1)) < 1e-9);
   }
 });
+
+test('album light fills and retracts across the fixed arc with the fractional dial position', () => {
+  const { ringFill } = require('../assets/archive-dial.js');
+  for (const count of [2, 4, 6, 9, 30]) {
+    const last = count - 1;
+    assert.equal(ringFill(-1, count), 0);
+    assert.equal(ringFill(0, count), 0);
+    assert.equal(ringFill(last / 4, count), 25);
+    assert.equal(ringFill(last / 2, count), 50);
+    assert.equal(ringFill(last, count), 100);
+    assert.equal(ringFill(last + 1, count), 100);
+  }
+  assert.equal(ringFill(0, 1), 0);
+});

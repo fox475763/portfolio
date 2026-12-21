@@ -4,6 +4,14 @@
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const stepAngle = (count, arc) => arc ? (arc[1] - arc[0]) / Math.max(1, count - 1) : 360 / Math.max(6, count);
   const angleAt = (position, count, arc) => (arc?.[0] ?? -37) + position * stepAngle(count, arc);
+  const ringArc = ([start, end]) => {
+    const point = degrees => {
+      const rad = degrees * Math.PI / 180;
+      return [50 + 42.2 * Math.sin(rad), 50 - 42.2 * Math.cos(rad)].map(n => n.toFixed(3)).join(' ');
+    };
+    return 'M ' + point(start) + ' A 42.2 42.2 0 ' + (end - start > 180 ? 1 : 0) + ' 1 ' + point(end);
+  };
+  const ringFill = (position, count) => 100 * clamp(position / Math.max(1, count - 1), 0, 1);
   const number = n => String(n).padStart(2, '0');
 
   function createDial(root, { arc, prefix, read, seek, name }) {
@@ -11,10 +19,13 @@
     const caption = root.querySelector('.dial-readout');
     const needle = arc && knob.querySelector('.dial-needle-mark');
     const ticks = arc && knob.querySelector('.dial-ticks');
+    const ring = arc && knob.querySelector('.dial-light-ring');
+    const light = ring && ring.querySelector('.dial-light-progress');
+    if (ring) for (const path of ring.querySelectorAll('path')) path.setAttribute('d', ringArc(arc));
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let stops = [], lastPosition = null, lastDetent = -1, pulse = [];
     const flashFrames = [
-      {backgroundColor:'#fff',boxShadow:'0 0 4px 1px #fff,0 0 7px 1px #6c6d62'},
+      {backgroundColor:'#fff',boxShadow:'0 0 4px 1px #b9ebff,0 0 7px 1px #46baff'},
       {backgroundColor:'#383934',boxShadow:'none'}
     ];
 
@@ -42,6 +53,7 @@
       knob.classList.remove('is-turning');
       count = nextCount;
       shown = -1;
+      turn = '';
       wheelRemainder = wheelTime = 0;
       root.hidden = count < (arc ? 1 : 2);
       knob.setAttribute('aria-disabled', String(count < 2));
@@ -73,6 +85,10 @@
       const degrees = angleAt(place, count, arc).toFixed(2) + 'deg';
       if (degrees !== turn) {
         knob.style.setProperty('--dial-turn', degrees);
+        if (light) {
+          // A tiny lit cap marks the starting stop; the rest follows the spring.
+          light.setAttribute('stroke-dasharray', Math.max(.15, ringFill(place, count)).toFixed(2) + ' 100');
+        }
         turn = degrees;
       }
       if (index === shown) return;
@@ -160,6 +176,6 @@
     return { reset, render };
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { turnDelta, stepAngle, angleAt };
+  if (typeof module === 'object' && module.exports) module.exports = { turnDelta, stepAngle, angleAt, ringFill };
   else window.archiveDial = createDial;
 })();

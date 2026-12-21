@@ -100,16 +100,13 @@
   }
 }
 
-/* Soften the visible ends of the album strip, not the surrounding captions. */
-html:not(.native-mobile) .album-rail {
-  inset-inline: max(0px, calc(50% - 2.5 * var(--dock-w) - 2 * var(--dock-gap) - 10px));
-  --dock-fade: clamp(26px, 3.5vw, 64px);
-  --dock-mask: linear-gradient(to right,
-    transparent, #000 var(--dock-fade), #000 calc(100% - var(--dock-fade)), transparent);
-  clip-path: inset(0);
-  -webkit-mask-image: var(--dock-mask);
-  mask-image: var(--dock-mask);
+/* Only the current album is visible; keep room for its preview fan. */
+.album-stage .album-rail,.native-mobile .album-rail {
+  inset-inline:0;
+  -webkit-mask-image:none;
+  mask-image:none;
 }
+.album-stage .album-card.off,.album-stage .album-shadow.off {visibility:hidden}
 
 /* Center the copy within the space left of the artwork; keep the artwork in place. */
 @media (min-width:761px) {
@@ -190,8 +187,7 @@ html:not(.native-mobile) .dock-info {
   inset:9%;
   border-radius:50%;
   border:1px solid #454640;
-  background:linear-gradient(145deg,#fff 0%,#f4f4ef 78%);
-  box-shadow:0 3px 0 #5b5b55,0 7px 11px #2527212d,inset 0 0 0 1px #fff;
+  background:var(--paper);
   pointer-events:none;
 }
 .dial-needle {
@@ -253,6 +249,25 @@ html:not(.native-mobile) .dock-info {
 /* The album ring spans 8 o'clock to 4 o'clock. Its marks are generated from the catalog. */
 .album-dial .dial-knob::before {content:none}
 .album-dial .dial-knob[aria-disabled="true"] {cursor:default}
+.dial-light-ring {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  z-index:1;
+  pointer-events:none;
+  fill:none;
+}
+.dial-light-track {stroke:#3344532b;stroke-width:2.8}
+.dial-light-progress {
+  stroke:#8dddff;
+  stroke-width:2;
+  stroke-linecap:round;
+  filter:drop-shadow(0 0 1px #1379bc) drop-shadow(0 0 3px #47bbff);
+}
+.dial-light-progress:not([stroke-dasharray]) {visibility:hidden}
+
 .dial-ticks,.dial-tick {
   position:absolute;
   inset:0;

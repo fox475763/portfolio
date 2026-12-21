@@ -62,7 +62,7 @@ const mobileMedia=matchMedia('(max-width: 760px), (pointer: coarse) and (max-wid
 let homeY=0,activeRoute='home',detailAlbum=null,projectBack='#index',routeVersion=0;
 const home=$('#home-page'),albumSection=$('#albums'),stage=$('#album-stage'),rail=$('#album-rail'),zone=$('#dock-zone');
 const cards=[],shadows=[],prepareStacks=[],N=albums.length,coarse=matchMedia('(hover: none)');
-let phase=0,targetPhase=0,phaseV=0,revealFromDial=false,dockRAF=0,lastT=0,hoverX=null,focusIndex=-1,dockInfoIndex=-2,drag=null,suppressUntil=0,wheelAccum=0,wheelTime=0,step=180,zoneW=1000,dockVisibleWidth=1000,cardW=150,zoneBounds=null,dockVisible=false,homeSnapUntil=0,lastDockStep=0;
+let phase=0,targetPhase=0,phaseV=0,revealFromDial=false,dockRAF=0,lastT=0,hoverX=null,dockCardIndex=-1,dockInfoIndex=-2,drag=null,suppressUntil=0,wheelAccum=0,wheelTime=0,step=180,zoneW=1000,cardW=150,zoneBounds=null,dockVisible=false,homeSnapUntil=0,lastDockStep=0;
 // Do not churn styles and focus attributes while a spring is settling.
 function styleValue(el,name,value){if(el.style.getPropertyValue(name)!==value)el.style.setProperty(name,value)}
 function cardVisibility(el,off){
@@ -71,21 +71,32 @@ function cardVisibility(el,off){
   if(el.tabIndex!==tab)el.tabIndex=tab;
   if(el.getAttribute('aria-hidden')!==String(off))el.setAttribute('aria-hidden',String(off));
 }
-const wrap=(n,m)=>((n%m)+m)%m;const circular=n=>N===1?0:wrap(n+N/2,N)-N/2;
 const boundAlbum=n=>Math.max(0,Math.min(N-1,n));
+// Dragging can preview either adjacent album, never skip or wrap a stop.
+const slideAlbum=(start,dx)=>boundAlbum(start+Math.max(-1,Math.min(1,-dx/step)));
+const landAlbum=(start,dx,cancelled)=>boundAlbum(start+(cancelled||Math.abs(dx)<Math.min(24,step*.18)?0:-Math.sign(dx)));
 function placeholder(a){const el=make('div','visual empty-cover '+a.art),shape=make('div','shape');if(a.art==='film-art')shape.append(make('span','','▷'));el.append(shape,make('small','','ALBUM COVER'));return el}
 albums.forEach((a,i)=>{const shadow=make('div','album-shadow');shadow.setAttribute('aria-hidden','true');rail.append(shadow);shadows.push(shadow);const b=make('button','album-card');b.type='button';b.setAttribute('aria-label',a.title+' 앨범');const p=albumWorks(a)[0];b.append(p?cover(p,false):placeholder(a));
   prepareStacks.push(motion?.stack(b,albumWorks(a).slice(1,3),cover));
-  const band=make('div','album-band');band.append(make('span','',a.title));b.append(band);b.addEventListener('click',()=>{if(performance.now()>suppressUntil)openAlbum(i)});b.addEventListener('focus',()=>{if(!b.matches(':focus-visible'))return;focusIndex=i;if(Math.abs(circular(i-targetPhase))*step>dockVisibleWidth*.38)targetPhase=i;wakeDock()});b.addEventListener('blur',()=>{focusIndex=-1;wakeDock()});b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const j=boundAlbum(i+(e.key==='ArrowRight'?1:-1));targetPhase=j;cards[j].focus({preventScroll:true});wakeDock()}});rail.append(b);cards.push(b)});
+  const band=make('div','album-band');band.append(make('span','',a.title));b.append(band);
+  b.addEventListener('click',()=>{if(performance.now()>suppressUntil)openAlbum(i)});
+  b.addEventListener('focus',wakeDock);
+  b.addEventListener('blur',wakeDock);
+  b.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+    e.preventDefault();targetPhase=boundAlbum(Math.round(targetPhase)+(e.key==='ArrowRight'?1:-1));wakeDock();
+  });
+  cardVisibility(b,true);shadow.classList.add('off');rail.append(b);cards.push(b);
+});
 const albumDial=window.archiveDial($('#album-dial'),{
   arc:[-120,120],prefix:'ALBUM',read:()=>targetPhase,name:i=>albums[i].title,
-  seek:position=>{hoverX=null;focusIndex=-1;revealFromDial=true;targetPhase=boundAlbum(position);wakeDock()}
+  seek:position=>{hoverX=null;revealFromDial=true;targetPhase=boundAlbum(position);wakeDock()}
 });
 albumDial.reset(N);
 $('#album-dial').addEventListener('pointerenter',()=>{hoverX=null;wakeDock()});
-const springState=cards.map(()=>({s:1,sv:0,y:0,yv:0,spread:0,spreadV:0}));
+const cardMotion={s:1,sv:0,y:0,yv:0};
 function openAlbum(i){location.hash='album/'+albums[i].id}
-function measureDock(){if(home.hidden)return;zoneW=zone.clientWidth;dockVisibleWidth=rail.clientWidth;cardW=cards[0].offsetWidth;step=cardW+(nativeMobile?18:Math.max(18,Math.min(zoneW*.024,36)));zoneBounds=zone.getBoundingClientRect();wakeDock()}
+function measureDock(){if(home.hidden)return;zoneW=zone.clientWidth;cardW=cards[0]?.offsetWidth||150;step=cardW+(nativeMobile?18:Math.max(18,Math.min(zoneW*.024,36)));zoneBounds=zone.getBoundingClientRect();wakeDock()}
 // Exact damped spring solution; frame-rate independent and stable during slow frames.
 function spring(x,v,t,dt,k=260,d=29){const a=d/2,b=Math.sqrt(Math.max(.0001,k-a*a)),u=x-t,c=Math.cos(b*dt),s=Math.sin(b*dt),decay=Math.exp(-a*dt),q=(v+a*u)/b;return [t+decay*(u*c+q*s),decay*((-a*u+b*q)*c+(-a*q-b*u)*s)]}
 function wakeDock(){if(!dockRAF&&!home.hidden&&dockVisible&&!document.hidden){lastT=0;dockRAF=requestAnimationFrame(paintDock)}}
@@ -103,20 +114,91 @@ function info(i) {
   $('#album-count').textContent=n+(n===1?' work':' works');
   motion?.reveal([$('#album-title'),$('#album-ko')]);
 }
-function paintDock(t){dockRAF=0;if(home.hidden||!dockVisible||document.hidden)return;const dt=lastT?Math.min(.05,(t-lastT)/1000):1/60;lastT=t;const rm=reduced.matches;if(rm||drag?.moved){phase=targetPhase;phaseV=0}else [phase,phaseV]=spring(phase,phaseV,targetPhase,dt,235,24);let moving=Math.abs(phase-targetPhase)>.001||Math.abs(phaseV)>.008;if(!moving){phase=targetPhase;phaseV=0}const positions=cards.map((_,i)=>circular(i-phase)*step);let active=focusIndex;if(active<0&&hoverX!==null&&!drag){let best=Infinity;positions.forEach((x,i)=>{const d=Math.abs(x-hoverX);if(d<best&&d<step*.72){best=d;active=i}})}const centered=boundAlbum(Math.round(phase));
-albumDial.render(phase,centered);
-info(centered);const touch=nativeMobile||coarse.matches;const center=active>=0?(hoverX!==null?hoverX:positions[active]):(touch?positions[centered]:null);
-for(let i=0;i<N;i++){const b=cards[i],x=positions[i],dist=center===null?99:Math.abs(x-center)/step;const strength=center===null?0:Math.exp(-1.8*dist*dist);const scale=1+strength*(touch?.12:.115),lift=-strength*(touch?10:24);const spread=center===null?0:Math.tanh((x-center)/step*1.5)*strength*cardW*.24;const st=springState[i];if(rm){st.s=1;st.y=0;st.spread=0;st.sv=st.yv=st.spreadV=0}else{[st.s,st.sv]=spring(st.s,st.sv,scale,dt,265,25);[st.y,st.yv]=spring(st.y,st.yv,lift,dt,260,25);[st.spread,st.spreadV]=spring(st.spread,st.spreadV,spread,dt,240,24);if(Math.abs(st.s-scale)<.0008&&Math.abs(st.sv)<.008){st.s=scale;st.sv=0}if(Math.abs(st.y-lift)<.06&&Math.abs(st.yv)<.3){st.y=lift;st.yv=0}if(Math.abs(st.spread-spread)<.06&&Math.abs(st.spreadV)<.3){st.spread=spread;st.spreadV=0}moving ||= !!(st.sv||st.yv||st.spreadV)||Math.abs(st.s-scale)>.0008||Math.abs(st.y-lift)>.06||Math.abs(st.spread-spread)>.06}
-const dx=(x+st.spread).toFixed(2)+'px',alpha=Math.min(1,Math.max(0,(N/2-Math.abs(x/step))*5));const off=alpha<.05||Math.abs(x)>zoneW/2+cardW/2;styleValue(b,'--dx',dx);styleValue(b,'--scale',st.s.toFixed(4));styleValue(b,'--lift',st.y.toFixed(2)+'px');styleValue(b,'--alpha',alpha.toFixed(3));b.classList.toggle('current',i===active||(active<0&&i===centered));const reveal=revealFromDial&&!drag&&(active<0||active===centered)&&i===centered&&Math.abs(phase-centered)<.16;if(reveal&&!b.classList.contains('dial-reveal'))prepareStacks[i]?.();b.classList.toggle('dial-reveal',reveal);cardVisibility(b,off);const sh=shadows[i];styleValue(sh,'--dx',dx);styleValue(sh,'--shadow-scale',(1+Math.max(0,-st.y)*.006).toFixed(3));styleValue(sh,'--shadow-alpha',(alpha*(.82-Math.min(.32,Math.max(0,-st.y)*.007))).toFixed(3));sh.classList.toggle('off',off)}
-if(moving&&!rm)dockRAF=requestAnimationFrame(paintDock);}
+function paintDock(t){
+  dockRAF=0;
+  if(!N||home.hidden||!dockVisible||document.hidden)return;
+  const dt=lastT?Math.min(.05,(t-lastT)/1000):1/60,rm=reduced.matches;
+  lastT=t;
+  if(rm||drag?.moved){phase=targetPhase;phaseV=0}
+  else [phase,phaseV]=spring(phase,phaseV,targetPhase,dt,235,24);
+  const bounded=boundAlbum(phase);
+  if(phase!==bounded){phase=bounded;phaseV=0}
+  let moving=Math.abs(phase-targetPhase)>.001||Math.abs(phaseV)>.008;
+  if(!moving){phase=targetPhase;phaseV=0}
+
+  const centered=boundAlbum(Math.round(phase)),card=cards[centered],shadow=shadows[centered];
+  if(dockCardIndex!==centered){
+    const previous=cards[dockCardIndex];
+    cardVisibility(card,false);card.classList.add('current');shadow.classList.remove('off');
+    if(previous){
+      if(previous===document.activeElement&&previous.matches(':focus-visible'))card.focus({preventScroll:true});
+      previous.classList.remove('current','dial-reveal');cardVisibility(previous,true);shadows[dockCardIndex].classList.add('off');
+    }
+    dockCardIndex=centered;
+  }
+  albumDial.render(phase,centered);info(centered);
+  const offset=centered-phase,x=offset*cardW*.82,touch=nativeMobile||coarse.matches;
+  const emphasized=!drag&&(touch||card.matches(':focus-visible')||(hoverX!==null&&Math.abs(x-hoverX)<cardW*.55));
+  const scale=rm||!emphasized?1:touch?1.12:1.115;
+  const lift=rm||!emphasized?0:touch?-10:-24;
+  const st=cardMotion;
+  if(rm){st.s=1;st.y=0;st.sv=st.yv=0}
+  else{
+    [st.s,st.sv]=spring(st.s,st.sv,scale,dt,265,25);
+    [st.y,st.yv]=spring(st.y,st.yv,lift,dt,260,25);
+    if(Math.abs(st.s-scale)<.0008&&Math.abs(st.sv)<.008){st.s=scale;st.sv=0}
+    if(Math.abs(st.y-lift)<.06&&Math.abs(st.yv)<.3){st.y=lift;st.yv=0}
+    moving||=!!(st.sv||st.yv);
+  }
+  const dx=x.toFixed(2)+'px';
+  // Swap the one visible cover at the midpoint, as it fades in the direction of travel.
+  const alpha=1-2*Math.abs(offset);
+  styleValue(card,'--dx',dx);styleValue(card,'--scale',st.s.toFixed(4));
+  styleValue(card,'--lift',st.y.toFixed(2)+'px');styleValue(card,'--alpha',alpha.toFixed(3));
+  const reveal=revealFromDial&&!drag&&Math.abs(offset)<.16;
+  if(reveal&&!card.classList.contains('dial-reveal'))prepareStacks[centered]?.();
+  card.classList.toggle('dial-reveal',reveal);
+  styleValue(shadow,'--dx',dx);styleValue(shadow,'--shadow-scale',(1+Math.max(0,-st.y)*.006).toFixed(3));
+  styleValue(shadow,'--shadow-alpha',(alpha*(.82-Math.min(.32,Math.max(0,-st.y)*.007))).toFixed(3));
+  if(moving&&!rm)dockRAF=requestAnimationFrame(paintDock);
+}
 function getBounds(){zoneBounds=zone.getBoundingClientRect();return zoneBounds}
 function inCardZone(e){const bounds=zoneBounds||getBounds();const y=e.clientY-bounds.top;return nativeMobile?y>=0&&y<Math.min(bounds.height,cardW*1.35+24):y>bounds.height*.08&&y<bounds.height*.67}
-zone.addEventListener('pointerenter',getBounds);zone.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(nativeMobile&&!drag.moved&&Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.15){drag=null;return}if(!drag.moved&&Math.abs(dx)>(nativeMobile?5:7)&&Math.abs(dx)>Math.abs(dy)*(nativeMobile?1.15:1)){if(nativeMobile){drag.phase=phase;targetPhase=phase;phaseV=0}drag.moved=true;try{zone.setPointerCapture(e.pointerId)}catch{};zone.classList.add('dragging');hoverX=null}if(drag.moved){const now=performance.now();const dt=now-drag.lastTime;if(dt>0)drag.velocity=.72*drag.velocity+.28*(e.clientX-drag.lastX)/dt;drag.lastX=e.clientX;drag.lastTime=now;targetPhase=boundAlbum(drag.phase-dx/step);revealFromDial=false;wakeDock();return}}if(e.pointerType==='mouse'&&!nativeMobile&&!e.target.closest('.archive-dial')){const bounds=zoneBounds||getBounds();const x=e.clientX-bounds.left-zoneW/2;hoverX=inCardZone(e)&&Math.abs(x)<dockVisibleWidth/2?x:null;wakeDock()}});
-zone.addEventListener('pointerleave',()=>{hoverX=null;wakeDock()});zone.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||e.isPrimary===false||(!e.target.closest('.album-card')&&!inCardZone(e)))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,phase:phase,moved:false,lastX:e.clientX,lastTime:performance.now(),velocity:0};if(!nativeMobile)targetPhase=phase;wakeDock()});function endDrag(e){if(!drag||drag.id!==e.pointerId)return;if(drag.moved){suppressUntil=performance.now()+250;const momentum=e.type!=='pointercancel'&&performance.now()-drag.lastTime<100?Math.max(-.85,Math.min(.85,-drag.velocity*140/step)):0;targetPhase=boundAlbum(Math.round(targetPhase+momentum));zone.classList.remove('dragging')}drag=null;wakeDock()}zone.addEventListener('pointerup',endDrag);zone.addEventListener('pointercancel',endDrag);zone.addEventListener('lostpointercapture',endDrag);addEventListener('pointerup',endDrag);
+zone.addEventListener('pointerenter',getBounds);
+zone.addEventListener('pointermove',e=>{
+  if(drag&&e.pointerId===drag.id){
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moved&&Math.abs(dx)>7&&Math.abs(dx)>Math.abs(dy)){
+      drag.moved=true;try{zone.setPointerCapture(e.pointerId)}catch{}
+      zone.classList.add('dragging');hoverX=null;
+    }
+    if(drag.moved){targetPhase=slideAlbum(drag.start,dx);revealFromDial=false;wakeDock();return}
+  }
+  if(e.pointerType==='mouse'&&!nativeMobile&&!e.target.closest('.archive-dial')){
+    const bounds=zoneBounds||getBounds();
+    hoverX=inCardZone(e)?e.clientX-bounds.left-zoneW/2:null;wakeDock();
+  }
+});
+zone.addEventListener('pointerleave',()=>{hoverX=null;wakeDock()});
+zone.addEventListener('pointerdown',e=>{
+  if(N<2||e.pointerType==='touch'||e.button!==0||e.isPrimary===false||(!e.target.closest('.album-card')&&!inCardZone(e)))return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:boundAlbum(Math.round(phase)),moved:false};
+});
+function endDrag(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  if(drag.moved){
+    suppressUntil=performance.now()+250;
+    targetPhase=landAlbum(drag.start,e.clientX-drag.x,e.type!=='pointerup');
+    zone.classList.remove('dragging');
+  }
+  drag=null;wakeDock();
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])zone.addEventListener(event,endDrag);
+addEventListener('pointerup',endDrag);
 
 function wheelPixels(e,v){return v*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)}
 function snapHome(to){homeSnapUntil=performance.now()+720;window.scrollTo({top:to,behavior:reduced.matches?'instant':'smooth'})}
-addEventListener('wheel',e=>{if(nativeMobile||e.ctrlKey||e.metaKey||e.defaultPrevented||home.hidden)return;const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY),d=wheelPixels(e,horizontal?e.deltaX:e.deltaY),now=performance.now();if(!d)return;const atDock=scrollY>=albumSection.offsetTop-12;if(!horizontal&&!e.shiftKey&&now<homeSnapUntil){e.preventDefault();return}if(!atDock&&!horizontal&&!e.shiftKey&&d>3){e.preventDefault();snapHome(albumSection.offsetTop);return}const onDock=zone.contains(e.target)&&inCardZone(e);if(atDock&&!horizontal&&!e.shiftKey&&!onDock&&d<-3){e.preventDefault();snapHome(0);return}if(atDock&&(onDock||horizontal||e.shiftKey)){e.preventDefault();if(now-wheelTime>160)wheelAccum=0;wheelTime=now;wheelAccum+=d;if(Math.abs(wheelAccum)>=4&&now-lastDockStep>90){targetPhase=boundAlbum(Math.round(targetPhase)+Math.sign(wheelAccum));revealFromDial=false;lastDockStep=now;wheelAccum=0;hoverX=null;focusIndex=-1;wakeDock()}}},{passive:false});
+addEventListener('wheel',e=>{if(nativeMobile||e.ctrlKey||e.metaKey||e.defaultPrevented||home.hidden)return;const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY),d=wheelPixels(e,horizontal?e.deltaX:e.deltaY),now=performance.now();if(!d)return;const atDock=scrollY>=albumSection.offsetTop-12;if(!horizontal&&!e.shiftKey&&now<homeSnapUntil){e.preventDefault();return}if(!atDock&&!horizontal&&!e.shiftKey&&d>3){e.preventDefault();snapHome(albumSection.offsetTop);return}const onDock=zone.contains(e.target)&&inCardZone(e);if(atDock&&!horizontal&&!e.shiftKey&&!onDock&&d<-3){e.preventDefault();snapHome(0);return}if(atDock&&(onDock||horizontal||e.shiftKey)){e.preventDefault();if(now-wheelTime>160)wheelAccum=0;wheelTime=now;wheelAccum+=d;if(Math.abs(wheelAccum)>=4&&now-lastDockStep>90){targetPhase=boundAlbum(Math.round(targetPhase)+Math.sign(wheelAccum));revealFromDial=false;lastDockStep=now;wheelAccum=0;hoverX=null;wakeDock()}}},{passive:false});
 addEventListener('scroll',()=>{zoneBounds=null},{passive:true});addEventListener('resize',measureDock);if(typeof ResizeObserver==='function')new ResizeObserver(measureDock).observe(zone);if(typeof IntersectionObserver==='function'){new IntersectionObserver(entries=>{dockVisible=entries[0].isIntersecting;if(dockVisible){measureDock();wakeDock()}else if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}},{threshold:.05}).observe(stage)}else dockVisible=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeDock()});
 let currentWorks=[],workCards=[],workIndex=-1,workRAF=0,workSpacing=300,workStep=0,workStart=0,workLayoutWidth=0,workPosition=0,workTarget=0,workLast=0,workV=0;const workScroll=$('#work-scroll'),workStage=$('#work-stage');const albumPositions=new Map();let currentAlbum=null;
 const workDial=window.archiveDial($('#work-dial'),{
@@ -198,10 +280,16 @@ function bindSwipe(el,axis,begin,move,end,acceptStart=()=>true){
  function finish(e){if(!gesture||!point(e.changedTouches,gesture.id))return;const g=gesture;gesture=null;if(g.moved){if(e.cancelable)e.preventDefault();end(g,e.type==='touchcancel')}}
  el.addEventListener('touchend',finish,{passive:false});el.addEventListener('touchcancel',finish,{passive:false});
 }
-bindSwipe(zone,'x',g=>{if(home.hidden)return;drag={moved:true,id:-1};g.start=phase;targetPhase=phase;phaseV=0;hoverX=null;focusIndex=-1;zone.classList.add('dragging');},
- g=>{if(!home.hidden&&drag?.id===-1){targetPhase=boundAlbum(g.start-g.delta/Math.max(1,step));revealFromDial=false;wakeDock()}},
- (g,cancelled)=>{if(drag?.id!==-1)return;suppressUntil=performance.now()+350;const momentum=!cancelled&&performance.now()-g.time<100?Math.max(-1.2,Math.min(1.2,-g.velocity*150/Math.max(1,step))):0;let next=Math.round(targetPhase+momentum);if(!cancelled&&Math.abs(g.delta)>18&&next===Math.round(g.start))next-=Math.sign(g.delta);targetPhase=boundAlbum(next);drag=null;zone.classList.remove('dragging');wakeDock()},
- target=>target instanceof Element&&!target.closest('.archive-dial'));
+bindSwipe(zone,'x',g=>{
+  if(home.hidden)return;drag={moved:true,id:-1};
+  g.start=boundAlbum(Math.round(phase));phaseV=0;hoverX=null;zone.classList.add('dragging');
+},g=>{
+  if(!home.hidden&&drag?.id===-1){targetPhase=slideAlbum(g.start,g.delta);revealFromDial=false;wakeDock()}
+},(g,cancelled)=>{
+  if(drag?.id!==-1)return;
+  suppressUntil=performance.now()+350;targetPhase=landAlbum(g.start,g.delta,cancelled);
+  drag=null;zone.classList.remove('dragging');wakeDock();
+},target=>N>1&&target instanceof Element&&!target.closest('.archive-dial'));
 // Let the gallery and its caption area drive the same vertical work carousel.
 bindSwipe(workStage,'y',g=>{if(activeRoute!=='album')return;workDrag={moved:true,id:-1};g.start=workPosition;workTarget=workPosition;workV=0;},
  g=>{if(activeRoute==='album'&&workDrag?.id===-1)gotoWork(g.start-g.delta/Math.max(45,workSpacing*.72))},
@@ -241,7 +329,7 @@ let a=albums.find(a=>a.id===id),p=projects.find(p=>p.id===decoded);
 const missing=(type==='album'&&!a)||(type==='project'&&!p)||!['home','albums','album','project','index','about'].includes(type);
 const routeStatus=$('#route-status');routeStatus.hidden=!missing;
 routeStatus.textContent=missing?'페이지를 찾을 수 없어 전체 작품 목록을 표시합니다.':'';
-if(missing)type='index';const previous=activeRoute,isHome=['home','albums'].includes(type);if(!home.hidden&&!isHome)homeY=scrollY;if(previous==='album'&&currentAlbum){albumPositions.set(currentAlbum.id,Math.round(workTarget));if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}}if(!isHome){hoverX=null;focusIndex=-1;drag=null;zone.classList.remove('dragging');if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}}home.hidden=!isHome;$('#album-page').hidden=type!=='album';$('#index-page').hidden=type!=='index';$('#about-page').hidden=type!=='about';$('#detail-page').hidden=type!=='project';document.body.classList.toggle('detail-mode',type==='project');document.documentElement.classList.toggle('album-locked',type==='album');activeRoute=type;document.title=(type==='album'?a.title+' — ':type==='project'?p.title+' — ':'')+'Minseok Chae — Personal Archive';if(type!=='project'){releaseLocalPlayer();$('#detail-page').replaceChildren();}if(isHome){if(type==='home')window.scrollTo({top:0,behavior:'instant'});else window.scrollTo({top:Math.max(0,albumSection.offsetTop-(nativeMobile?68:0),homeY),behavior:nativeMobile?'auto':'instant'});measureDock();if(previous!=='home'&&previous!=='albums')enter(type==='albums'?stage:$('.intro-inner'));return}window.scrollTo({top:0,behavior:'instant'});if(type==='album'){const restore=previous==='project'?albumPositions.get(a.id)||0:0;drawAlbum(a,restore);enter($('.album-context'));enter($('#work-rail'))}else if(type==='index'){drawIndex();motion?.page(type,$('#index-page'));enter($('#index-page'))}else if(type==='about'){motion?.page(type,$('#about-page'));enter($('#about-page'))}else if(type==='project'){detailAlbum=albums.find(a=>a.id===requestedAlbum&&p.categories.includes(a.id))||albums.find(a=>p.categories.includes(a.id))||null;projectBack=detailAlbum?'#album/'+detailAlbum.id:'#index';renderDetail(p);motion?.page(type,$('#detail-page'));const media=$('.detail-media');const next=$('.detail-next a:last-child');if(next&&next.href.includes('#project/')&&detailAlbum)next.href+='?album='+detailAlbum.id;enter(media)}}
+if(missing)type='index';const previous=activeRoute,isHome=['home','albums'].includes(type);if(!home.hidden&&!isHome)homeY=scrollY;if(previous==='album'&&currentAlbum){albumPositions.set(currentAlbum.id,Math.round(workTarget));if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}}if(!isHome){hoverX=null;drag=null;zone.classList.remove('dragging');if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}}home.hidden=!isHome;$('#album-page').hidden=type!=='album';$('#index-page').hidden=type!=='index';$('#about-page').hidden=type!=='about';$('#detail-page').hidden=type!=='project';document.body.classList.toggle('detail-mode',type==='project');document.documentElement.classList.toggle('album-locked',type==='album');activeRoute=type;document.title=(type==='album'?a.title+' — ':type==='project'?p.title+' — ':'')+'Minseok Chae — Personal Archive';if(type!=='project'){releaseLocalPlayer();$('#detail-page').replaceChildren();}if(isHome){if(type==='home')window.scrollTo({top:0,behavior:'instant'});else window.scrollTo({top:Math.max(0,albumSection.offsetTop-(nativeMobile?68:0),homeY),behavior:nativeMobile?'auto':'instant'});measureDock();if(previous!=='home'&&previous!=='albums')enter(type==='albums'?stage:$('.intro-inner'));return}window.scrollTo({top:0,behavior:'instant'});if(type==='album'){const restore=previous==='project'?albumPositions.get(a.id)||0:0;drawAlbum(a,restore);enter($('.album-context'));enter($('#work-rail'))}else if(type==='index'){drawIndex();motion?.page(type,$('#index-page'));enter($('#index-page'))}else if(type==='about'){motion?.page(type,$('#about-page'));enter($('#about-page'))}else if(type==='project'){detailAlbum=albums.find(a=>a.id===requestedAlbum&&p.categories.includes(a.id))||albums.find(a=>p.categories.includes(a.id))||null;projectBack=detailAlbum?'#album/'+detailAlbum.id:'#index';renderDetail(p);motion?.page(type,$('#detail-page'));const media=$('.detail-media');const next=$('.detail-next a:last-child');if(next&&next.href.includes('#project/')&&detailAlbum)next.href+='?album='+detailAlbum.id;enter(media)}}
 $('.intro-link').addEventListener('click',e=>{e.preventDefault();history.pushState(null,'','#albums');activeRoute='albums';snapHome(Math.max(0,albumSection.offsetTop-(nativeMobile?68:0)))});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&home.hidden&&!e.defaultPrevented)location.hash=activeRoute==='project'?projectBack.slice(1):'albums'});addEventListener('hashchange',route);route();
 // Type only while the landing title is visible; leave a stable accessible heading.
@@ -288,7 +376,7 @@ scrollRail.addEventListener('pointerdown',e=>{if(nativeMobile||e.button!==0)retu
 function syncMobileMode(){
   const next=mobileMedia.matches;if(next===nativeMobile)return;
   nativeMobile=next;document.documentElement.classList.toggle('native-mobile',nativeMobile);document.documentElement.classList.toggle('has-scroll-rail',!nativeMobile);
-  drag=null;hoverX=null;focusIndex=-1;zone.classList.remove('dragging');suppressUntil=0;homeSnapUntil=0;scrollDrag=null;
+  drag=null;hoverX=null;zone.classList.remove('dragging');suppressUntil=0;homeSnapUntil=0;scrollDrag=null;
   if(dockRAF){cancelAnimationFrame(dockRAF);dockRAF=0}if(workRAF){cancelAnimationFrame(workRAF);workRAF=0}
   phase=targetPhase=boundAlbum(Math.round(phase));phaseV=0;dockInfoIndex=-2;if(nativeMobile)scrollRail.hidden=true;measureDock();wakeDock();
   albumPositions.clear();
